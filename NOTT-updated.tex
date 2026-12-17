@@ -1,0 +1,2598 @@
+% Compile twice with pdflatex. All mathematical text is in this file.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,left=1.05in,right=1.05in,top=1.02in,bottom=1.0in,headheight=15pt,headsep=17pt,footskip=29pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools,booktabs,array,microtype,xcolor,fancyhdr}
+\definecolor{ink}{HTML}{17314B}
+\definecolor{sea}{HTML}{00685F}
+\usepackage[colorlinks,linkcolor=sea,urlcolor=sea,citecolor=sea,pdftitle={A balance gap for NOTT posets},pdfauthor={}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\bfseries\color{sea} LINEAR EXTENSIONS}
+\fancyhead[R]{\small\color{ink}\nouppercase{\leftmark}}
+\renewcommand{\sectionmark}[1]{\markboth{\thesection\quad #1}{}}
+\fancyfoot[L]{\small\sffamily\color{ink} A balance gap for NOTT posets}
+\fancyfoot[R]{\small\sffamily\bfseries\color{sea}\thepage}
+\fancypagestyle{first}{\fancyhead{}\renewcommand{\headrulewidth}{0pt}}
+\renewcommand{\headrulewidth}{.4pt}
+\setlength{\parindent}{1.25em}
+\setlength{\parskip}{2pt}
+\setlength{\emergencystretch}{1.4em}
+\raggedbottom
+\allowdisplaybreaks[2]
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\E}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\para}[1]{\par\smallskip\noindent\textcolor{sea}{\bfseries #1.}\enspace}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\inc}{\mathrel{\Vert}}
+\newcommand{\ltp}{\mathrel{\prec}}
+\newcommand{\ds}{\displaystyle}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\rowname}[1]{\textsf{#1}}
+\renewcommand{\arraystretch}{1.12}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+\begin{document}
+\thispagestyle{first}
+\noindent{\sffamily\small\bfseries\color{sea} RESEARCH DRAFT \hfill 16 DECEMBER 2026}\par
+\vspace{8pt}
+\noindent{\color{ink}\LARGE\bfseries A balance gap for NOTT posets}\par
+\medskip
+\noindent{\large A computer-assisted argument for the cutoff \(3337/10000\)}\par
+\smallskip\noindent{\color{ink}\rule{\textwidth}{.65pt}}\par
+\medskip
+\noindent\textbf{Abstract.}
+We show that every finite nonchain admits a pair of elements for which
+each relative order occurs in more than \(3337/10000\) of its linear
+extensions, unless the poset is an ordinal sum of singletons and
+three-element posets with exactly one relation. In the exceptional
+case the balance constant is exactly \(1/3\). The proof reduces the
+problem to prefixes of at most eleven elements ordered by expected
+rank. Assuming the classical Kahn--Saks log-concavity theorem, we have
+formalized the proof in Lean~4 and verified all \(11\,102\) prefix
+certificates using Lean's \texttt{native\_decide} tactic.
+
+\section{The statement and the reduction}\label{intro}
+Write \(e(P)\) for the number of linear extensions of \(P\). Choose one
+uniformly and let \(f(x)\) be the position of \(x\), starting at 1.
+Write \(x\triangleleft y\) for \(f(x)<f(y)\), and \(x\prec y\) for a
+strict relation of the poset. Its balance constant is
+\[
+ \delta(P)=\max_{x\ne y}\min\{\PP(x\triangleleft y),\PP(y\triangleleft x)\}.
+\]
+Set this equal to zero on a singleton. Write \(L=C_1+C_2\) for the
+\emph{disjoint union} of a point and a two-element chain. An ordinal
+sum puts every element of an earlier summand below every element of
+a later summand. We call a finite nonchain \emph{NOTT} (Not One Third
+Tight) if it has no expression as an ordinal sum of singletons and
+copies of \(L\).
+
+\begin{theorem}[Balance gap]\label{thm}
+Every NOTT poset satisfies
+\[
+ \boxed{\displaystyle\delta(P)>q=\frac{3337}{10000}
+                  =\frac13+\frac{11}{30000}.}
+\]
+In particular this holds at every width at least three.
+\end{theorem}
+
+To see why the exception is natural, write the relation of \(L\) as
+\(a\prec b\). Its third point can occupy any of three slots, once each.
+Both incomparable pairs therefore have minority probability \(1/3\).
+An ordinal sum has balance the maximum of the balances of its summands,
+since one chooses their extensions independently and concatenates them.
+
+\para{Verification}
+We have formalized the proof of Theorem~\ref{thm} in Lean~4, with the
+classical log-concavity theorem of Kahn and Saks as the only external
+mathematical assumption. We prove in Lean that any counterexample would
+give rise to one of \(11\,102\) cases and that a valid certificate
+rules out the corresponding case. Using the \texttt{native\_decide}
+tactic, Lean verifies each certificate and checks that the cases
+covered by the certificates agree exactly with those required by the
+reduction. This computation relies on Lean's compiler and runtime.
+We also verified the finite calculations independently in Python
+using exact arithmetic. See Appendix~\ref{reproduce} for details.
+
+\newpage
+\para{Reduction to one component}
+Join two points precisely when they are incomparable. A point outside
+a connected component of this graph compares the same way with the
+two ends of each edge, by transitivity. Following paths shows that the
+components are totally ordered as blocks. Thus they are ordinal
+summands, and each antichain belongs to just one component.
+
+A two-point component is an antichain. A three-point component is
+either an antichain or \(L\). Antichains of size at least two have balance
+\(1/2\). Consequently it suffices to exclude the following situation.
+\begin{quote}
+An incomparability component with at least four elements has
+\(\delta\le q\).
+\end{quote}
+Assume this situation for the rest of the main argument. Adjoin a
+chain of forty elements above the component and call the result \(P\).
+This supplies all the labels used below and leaves the old ranks and
+the balance unchanged. Any use of connectedness concerns the original
+component. We put \(\eps=q-1/3=11/30000\). All terminating decimals
+in the proof are exact rationals.
+
+\para{How the proof works}
+Assume that every comparison is biased by at least the amount
+forced by \(\delta\le q\). Ordering the points by their mean ranks
+then makes every reversal unlikely. The first few points must
+satisfy simultaneous constraints on their mean ranks and on which
+of them can be chosen next. We will show these constraints are
+incompatible. There are four steps.
+\begin{enumerate}
+\item Label by expected rank. Section~\ref{ranks} states the rank
+bounds and proves the basic probability estimates. Appendices
+\ref{pairs}--\ref{rec} derive the numerical rank bounds independently
+of the prefix argument.
+\item Retain a short ideal of named points. Section~\ref{cert} explains
+how a single inequality can exclude every extension of a given
+description, even with an unbounded number of unnamed points.
+\item Section~\ref{tree} gives the exhaustive branching rule.
+Sections~\ref{one}--\ref{delay} supply the extra inequalities used
+when a point of a particular kind must occur later.
+\item Section~\ref{finish} combines the certificates. Appendix~\ref{local} details the two comparison estimates most
+sensitive to the cutoff. Appendix~\ref{reproduce} explains how
+to reproduce the checks.
+\end{enumerate}
+
+\para{Two orders to keep distinct}
+Labels \(1,\ldots,n\) always refer to increasing \(\E f\).
+An initial segment in a \emph{random extension} generally has
+different elements. In particular \(12\) denotes a specific beginning
+of an extension, while \([2]=\{1,2\}\) denotes an ideal of labels.
+
+\section{Rank and prefix probabilities}\label{ranks}
+Let \(D_i\) be the strict predecessors of \(i\), let \(T_i\) be their
+last rank and let \(S_i\) be the first rank of a strict successor.
+Use \(0\) and \(|P|+1\) when the respective sets are empty. Write
+\[
+ h_i=\E f(i),\quad M_i=\E T_i,\quad w_i=h_i-M_i,\quad
+ a_i=\frac{e(P-i)}{e(P)} .
+\]
+We call \(w_i\) the mean wait and \(a_i\) the mass. Erase \(i\) from
+the sampled extension and condition on the remaining list. The position
+of \(i\) is uniform among the \(J\) allowed slots. It follows that
+\begin{equation}\label{insert}
+ a_i=\E(1/J)=\PP(f(i)=T_i+1),\qquad
+ w_i=\E(S_i-f(i))=\frac{1+\E J}{2}\ge\frac{1+1/a_i}{2}.
+\end{equation}
+Here the erased list has the law induced by deletion, which weights
+each list in proportion to \(J\). In particular \(i\prec j\) gives
+\(h_j\ge h_i+w_i\) and \(h_j\ge h_i+w_j\).
+
+\begin{proposition}[Rank bounds]\label{rankprop}
+Under \(\delta(P)\le q\), the means are distinct. In increasing mean
+order we have, for \(i<j\),
+\[
+ \PP(j\triangleleft i)\le q,\quad
+ |h_i-i|\le1.36,\quad a_i>1/28,\quad w_i<20.25 .
+\]
+For consecutive labels with \(v=\max(w_i,w_{i+1})\) and
+\(W=w_i+w_{i+1}\),
+\begin{equation}\label{gaps}
+ h_{i+1}-h_i\ge\max\{.66465,\ I(v)+.0930v,\ .3889+.0728W\}.
+\end{equation}
+Use the last threshold reached in the following table.
+\begin{center}\small
+\begin{tabular}{@{}c*{9}{r}@{}}\toprule
+\(v\) at least&1&4&5&6&7&8&10&14&19\\
+\(I(v)\)&.4416&.4523&.4588&.4635&.4668&.4689&.4723&.4755&.4773\\\bottomrule
+\end{tabular}
+\end{center}
+If one point outside \(i,\ldots,j\) is incomparable with the entire
+interval, then \(h_j-h_i\ge b(j-i)\), where \(b(9s+r)=7.1140s+b(r)\)
+for \(0\le r<9\).
+\begin{center}\small
+\begin{tabular}{@{}c*{9}{r}@{}}\toprule
+\(r\)&0&1&2&3&4&5&6&7&8\\
+\(b(r)\)&0&.66465&1.3646&2.2553&2.9765&3.9013&4.6547&5.4975&6.2795\\\bottomrule
+\end{tabular}
+\end{center}
+\end{proposition}
+The derivation ends in Appendix~\ref{rec}. Two useful consequences
+are that \([n]\) is an ideal for every \(n\) and
+\begin{equation}\label{end}
+ h_i+.0930 w_i\le i+2.36-I(w_i)\le i+1.9184
+\end{equation}
+by the upper bound on \(h_{i+1}\). We only use this where a next
+label exists.
+
+\subsection{Probabilistic tools and coordinates}\label{foundations}
+Write \(t_+=\max(t,0)\). We use log-concavity to bound tails
+and positive association to compare conditional means.
+
+\para{Kahn--Saks \cite[Theorem 2.5]{KS}}
+For distinct points \(x,y\) of a finite poset, let \(N_k\) count
+extensions satisfying \(f(y)-f(x)=k\). Then
+\(N_k^2\ge N_{k-1}N_{k+1}\) for \(k>1\).
+We use this on each side of zero separately, interchanging \(x,y\)
+on the negative side. The positive support has no internal gaps.
+Indeed impose \(x\prec y\) when consistent. Any two extensions of
+the resulting poset are connected by adjacent exchanges of
+incomparable points. One can move the first element of the desired
+order to the front and proceed inductively. Each exchange changes
+the distance by at most one.
+
+\para{A consequence for the wait}
+In any finite poset let \(L_i=f(i)-T_i\). Insert a copy \(i'\)
+immediately below \(i\) in the poset, with the same comparisons
+to all other points. For each original extension there is exactly
+one insertion giving \(f(i)-f(i')=j\) if \(L_i\ge j\), and none
+otherwise. Thus Kahn--Saks makes \(\PP(L_i\ge j)\) log-concave
+in \(j\ge1\). Its first two values are \(1,1-a_i\) by
+\eqref{insert}. Successive ratios can only decrease, so
+\[
+ \PP(L_i\ge j)\le(1-a_i)^{j-1},\qquad
+ w_i=\E L_i\le1/a_i .
+\]
+These bounds also apply after imposing any consistent set of
+extra comparisons, with \(T_i,a_i\) taken in the resulting poset.
+
+\para{Prékopa \cite[Theorem 6]{Pr}}
+If \(g(x,y)\) is nonnegative and jointly log-concave, then
+\(x\mapsto\int g(x,y)\,\dd y\) is log-concave wherever finite.
+We use this for the exponential of a linear function on a convex
+region, extended by zero outside.
+
+\para{Coordinates for an extension}
+Take the uniform random extension of any finite poset \(Q\).
+Starting at zero, place independent mean-one exponential spacings
+between consecutive entries, including a spacing before the first
+and another after the last. Let \(Z_i\) be the resulting time of
+point \(i\), and \(R\) the final ceiling. The density in these
+coordinates is
+\begin{equation}\label{cone}
+ \frac{e^{-R}}{e(Q)}\,\ind_{\{0\le Z_i\le R,\ 
+                  Z_i\le Z_j\text{ if }i\prec j\}} .
+\end{equation}
+Indeed the change of variables has unit Jacobian on each ordered
+simplex, the exponential factors telescope, and every extension
+has probability \(1/e(Q)\). Equal times form a null set.
+Given the extension, the signed time difference has the corresponding
+rank difference as its mean. The same holds for its positive part,
+since the sign is then fixed. This applies also to times selected
+from the order, such as the last predecessor or first successor.
+
+If one point is erased, fixing the remaining times gives an interval
+of length \(V\) between its last predecessor and first successor.
+Integrating the density in that coordinate shows that the marginal
+law on the remaining times is the law for the smaller poset weighted
+by \(V/\E V\), where the expectation is in the smaller law. In
+particular \(\E V=e(Q)/e(Q-i)\). If instead we center all coordinates
+at one point, its old time is recovered from the new floor \(l\)
+as \(-l\). This also has unit absolute Jacobian. With translated
+ceiling \(R'\) the weight is \(e^{l-R'}\), and all constraints
+remain order inequalities.
+
+\begin{lemma}[FKG inequality]\label{assoc}
+Let \(w\) be a probability density on a product of real intervals.
+Suppose that for all \(x,y\)
+\[
+ w(x)w(y)\le w(x\wedge y)w(x\vee y),
+\]
+where the operations are coordinatewise minimum and maximum.
+Then \(\E_w(gh)\ge\E_w g\,\E_w h\) for any two coordinatewise
+increasing functions \(g,h\) with finite second moments.
+\end{lemma}
+
+This is the integral form of FKG \cite{FKG} given by Karlin and
+Rinott \cite[Theorem 2.3]{KR}. The hypothesis is called
+log-supermodularity. Multiplying the weight by a positive constant
+has no effect on this condition.
+
+\para{Checking the hypotheses}
+The density in \eqref{cone} and its centered version are products
+of one-coordinate factors restricted by order inequalities. These
+inequalities are preserved under coordinatewise minimum and maximum.
+Thus both densities are log-supermodular, even after imposing
+individual coordinate bounds. Under either law, conditioning on an
+increasing event of positive probability can only raise the mean
+of an increasing function. Apply FKG to the function and the event
+indicator. For a decreasing event the inequality reverses.
+
+\subsection{Consequences for the first available points}\label{nextpoint}
+\para{Choosing the next point}
+Given an ideal \(K\), write \(\pi_i(K)\) for the probability that
+\(i\) is first in a uniform extension of \(P\setminus K\).
+It is available if \(i\notin K\) and \(D_i\subseteq K\).
+For such \(i\),
+\begin{equation}\label{first}
+ \pi_i(K)\ge\frac1{2h_i-M_i-1}
+   \ge c_i:=\frac1{2(i+1.36)-|D_i|-1}.
+\end{equation}
+For the first inequality, use \eqref{cone}. Deleting an ideal
+can only decrease the mean first successor time of a remaining point.
+Indeed restoring the ideal weights the residual law by the volume
+available to its deleted coordinates, an increasing function.
+The successor time is increasing, and all successors of the retained
+point remain. Lemma~\ref{assoc} therefore gives the comparison. After deleting \(K\),
+point \(i\) is minimal, so its first successor has mean rank at least
+\(1+1/\pi_i(K)\) by \eqref{insert}. Before deletion its mean rank is
+\(2h_i-M_i\). This gives \eqref{first}.
+
+\para{Why first probabilities increase}
+Write \(Q=P\setminus K\). Erase the minimal point \(i\) from \(Q\).
+In the coordinates of \(Q-i\), the length of its insertion interval
+is the time \(S\) of its first successor, with the ceiling as default.
+Consequently
+\[
+  1/\pi_i(K)=e(Q)/e(Q-i)=\E_{Q-i}S .
+\]
+Enlarging \(K\) to an ideal that still avoids \(i\) deletes an
+ideal in \(Q-i\) and leaves every successor of \(i\) in place.
+By the same volume argument, the mean of \(S\) cannot increase.
+Thus \(\pi_i(K)\) cannot decrease. At each further step
+the conditional chance to choose \(i\), if still present, is at
+least \(\pi_i(K)\). Summing the geometric tail bounds its remaining
+mean rank by \(1/\pi_i(K)\). Duality gives the corresponding
+statements for last probabilities.
+
+\para{A point with fewer predecessors}
+Suppose \(i<j\) and \(D_j\subseteq D_i\). Define
+\(m=\#\{z\in D_i:D_j\subseteq D_z\}\). Then
+\begin{equation}\label{earlier}
+ h_j-h_i\ \ge\
+ \max\{.33315+.24855(h_i-M_j)+.2083m,\ .66465+.49835m\}.
+\end{equation}
+Indeed \(i,j\) are incomparable, since \(i\prec j\) would imply
+\(i\in D_j\subseteq D_i\). Write \(s=1-q,\ d=s^2/2-q^2\) and
+\(a=\PP(f(j)=f(i)+1)\). Apply Lemma~\ref{comparison} of
+Appendix~\ref{local} with \(x=i,\ y=j,\ B=0,\ k=m\).
+It gives the following bounds after increasing \(p\) to \(q\).
+\[
+ h_j-h_i\ge s/2+d/a+qm/2,\qquad
+ 1/a\ge\max\left\{\frac{h_i-M_j+qm/2}{q(1+q)},\frac{m+1}{q}\right\}.
+\]
+Using the first lower bound on \(1/a\) gives coefficients
+\(s/2,\ d/(q(1+q)),\ q(1+d/(q(1+q)))/2\).
+Using the second gives \(s/2+d/q\) and \(d/q+q/2\).
+Rounding each down gives \eqref{earlier}, since \(h_i-M_j\ge0\).
+The comparison lemma uses the tools of Section~\ref{foundations}
+and holds independently of Proposition~\ref{rankprop}.
+\section{A finite test for all exterior orders}\label{cert}
+Fix the first \(n\) labels, called \emph{named}. All other labels
+are \emph{exterior}. Since \([n]\) is an ideal, its internal order is
+known once we know the predecessor sets of its points. We want to
+reject this description without bounding the exterior size.
+
+\subsection{Writing the constraints as expectations}
+For a named ideal \(K\) define \(W_K\) to be the probability of
+\emph{one specified legal listing} of \(K\) as the beginning of the
+extension. Define \(\lambda_K\) by requiring in addition that the
+next entry be exterior, counting the end of the list as exterior.
+Each value is independent of the chosen listing. Thus
+\begin{equation}\label{prefix}
+ W_K=\frac{e(P\setminus K)}{e(P)}
+     =\lambda_K+\sum_{\substack{i\in[n]\setminus K\\ D_i\subseteq K}}W_{K+i},
+ \qquad W_\varnothing=1 ,
+\end{equation}
+where \(K+i=K\cup\{i\}\). For an available named \(i\),
+\[
+ W_{K+i}\ge c_i W_K,\qquad \lambda_{K+i}\ge c_i\lambda_K .
+\]
+For the second bound, choose an exterior point next and then \(i\).
+These two points can be interchanged because \(i\) is already
+available and has no exterior predecessor. Use \eqref{first} after
+the exterior choice. If some required exterior points are available
+with total next probability at least \(c\), then
+\(\lambda_K\ge c W_K\).
+
+Let \(J\) be the set of named points appearing before the first
+exterior entry. Now \(\lambda_K=\E\ind_{\{J=K\}}/e(K)\). Recursion
+\eqref{prefix} therefore expresses every \(W_K\) in terms of the same
+indicators. Our list of random variables is
+\begin{equation}\label{features}
+ 1,\quad f(i),\quad T_i,\quad
+ \ind_{\{j\triangleleft i\}}\ (i<j,\ i\inc j),\quad
+ \ind_{\{J=K\}}\ (K\text{ a named ideal}).
+\end{equation}
+Here \(i\inc j\) means that the points are incomparable. Each inequality
+is written as \(\E R\le0\), where \(R\) is linear in \eqref{features}.
+For example the bound with coefficient \(.0930\) in \eqref{gaps}
+gives \(R=f(i)-f(i+1)+.4416+.0930(f(i)-T_i)\).
+
+\begin{lemma}[Certificate criterion]\label{criterion}
+For each row subtract its stated error allowance, if any, and then
+\(10^{-9}\) from the constant. Take a nonzero combination of the
+adjusted rows with nonnegative integer weights. Round every resulting
+coefficient down to an integer, obtaining a score \(A\). If the sum
+of \(A\) over all legal interleavings is nonnegative for each fixed
+exterior order, the description is impossible.
+\end{lemma}
+\begin{proof}
+The unrounded score has strictly negative expectation. All variables
+in \eqref{features} are nonnegative, so rounding down preserves this
+conclusion. Conditional on the exterior order the interleavings are
+equiprobable. Averaging their nonnegative conditional means contradicts
+the negative unconditional mean.
+\end{proof}
+
+\subsection{Counting without a size bound}
+Fix an exterior order. Each exterior point requires some named ideal
+to have appeared. Replace its requirement by the union of all
+requirements through that point. This changes no interleaving, and
+the resulting requirements are nested. Treat the first one, \(g\),
+separately. Complete the nested list to a saturated chain of ideals
+from \(g\) to \([n]\). Each later proper requirement \(G\) on that
+chain occurs \(z_G\) times, where zero is allowed. After the full
+requirement there is no choice left.
+
+\para{Example}
+Let the named points be \(1\prec2\). Suppose the first exterior
+point needs \(1\), and the next \(z\) exterior points have the same
+requirement. There are \(z+2\) slots for \(2\) after \(1\), including
+the slot before the first exterior point. For the score \(f(2)-3\),
+the sum over the interleavings is
+\[
+ \sum_{k=0}^{z+1}(k-1)=-1+\binom z1+\binom z2 .
+\]
+At \(z=0\) the sum is negative. For every \(z=1+t\), \(t\ge0\), it is
+\(2\binom t1+\binom t2\), visibly nonnegative. The checker uses just
+this change of origin, with several variables and different scores.
+
+\para{The transfer rule}
+At each ideal \(K\) keep a pair \((N,A)\) of path count and total score.
+At the empty ideal start with one path and the constant coefficient.
+A \emph{free slot} allows any number of named insertions. Visit ideals
+in increasing size and send \((N,A+cN)\) along each available edge
+\(K\to K+i\) of cost \(c\), retaining the old pair as well. Add pairs
+when paths merge. There are three contributions to \(c\).
+\begin{itemize}
+ \item Charge the coefficient of \(f(i)\) times \(|K|+1\).
+ \item Charge the same factor times the coefficients of \(T_j\)
+ for which \(D_j\setminus K=\{i\}\).
+ \item Charge every inversion coefficient for an earlier label
+ still absent when \(i\) is inserted.
+\end{itemize}
+An exterior entry of requirement \(G\) discards \(K\) unless
+\(G\subseteq K\). On surviving states charge one unit of rank for
+each absent label and one for each unfinished predecessor set,
+with their respective coefficients. This accounts for the exterior
+entries omitted from the factor \(|K|+1\). Only on the first exterior
+entry also charge the coefficient of \(\ind_{\{J=K\}}\).
+Follow each entry by a free slot. Start with a free slot before the
+first entry. If there is no exterior, take \(J=[n]\) directly, just
+as for \(g=[n]\).
+
+\begin{lemma}[Finite expansion]\label{poly}
+For a fixed chain of requirements, the full-coordinate score is
+\[
+ \sum_{|\alpha|\le n+1} c_\alpha\prod_G\binom{z_G}{\alpha_G}.
+\]
+All coefficients are obtained by the transfer rule and subtraction.
+\end{lemma}
+\begin{proof}
+For a later requirement \(G\), let \(T_G\) denote the operation of
+passing that entry and filling the next slot. Write \(\Pi_G\) for the
+projection to ideals containing \(G\) and \(D_G=T_G-\Pi_G\) in this
+proof only. On the projected subspace \(T_G=1+D_G\). At zero
+repetitions one may still project since each subsequent requirement
+contains \(G\), and only the full coordinate is read. Expand the
+ordered product using the binomial theorem on each factor.
+No commutation between different requirements is needed.
+
+Every transition of \(D_G\) either increases the ideal or transfers
+count to score at the same ideal. A path can increase its ideal at
+most \(n\) times. It can pass from count to score only once since
+score never feeds back into count. This proves the degree bound.
+The coefficient \(c_\alpha\) is obtained by applying the indicated
+powers of the differences in chain order.
+\end{proof}
+
+Nonnegative coefficients suffice. If a negative coefficient occurs,
+split one of its variables into \(z=0\) and \(z=1+t\), applying
+Pascal's identity. An unresolved negative constant or an exhausted
+depth limit fails this test. For speed the checker also tries the
+following sufficient condition. By backward recursion compute the
+cheapest named completion \(C_K\). If remaining exterior charges are
+nonnegative and \(A+NC_K\ge0\) at every surviving state, the score
+stays safe since \(C_K\le c+C_{K+i}\). This argument also applies to
+differences, whose same-state term is just the exterior charge times
+the count.
+
+For each possible next requirement \(G\), one may therefore check
+\(D_G\) and all its continuations separately. The projection term
+\(\Pi_G\) in \(T_G=D_G+\Pi_G\) simply deletes this requirement,
+since all later ones contain it. Induction on the remaining length
+justifies this deletion, starting with the full coordinate for the
+empty continuation. If the difference test fails, one may instead
+take the full step \(T_G\) and test all its continuations. The direct
+test uses only finitely many full steps before reverting to the
+polynomial test.
+
+\section{Which prefixes have to be tested?}\label{tree}
+Encode a set by \(\sum_{i\in K}2^{i-1}\) and write \(d_i\) for the
+code of \(D_i\). For instance \(d_i=5\) means \(D_i=\{1,3\}\).
+We also use masks as subscripts, so \(W_5\) refers to that ideal.
+A \emph{child of 1} here means a point with \(d_i=1\).
+A node consists of the word \((d_1,\ldots,d_n)\) and a mode, an
+integer recording which promises remain about the exterior.
+
+\begin{center}\small
+\begin{tabular}{@{}c p{.58\linewidth}p{.26\linewidth}@{}}\toprule
+Mode&Information about the word and its continuation&Allowed next code \(z\)\\\midrule
+0&A minimum remains exterior.&Any ideal\\
+3&All minima are named.&\(z\ge1\)\\
+1&Another child is required after label 3.&\(z\ge1\)\\
+4&Another child is required after labels 3 and 4.&\(z\ge1\)\\
+5&Only 3 and 4 are children. No code 2 or 3 occurs.&\(z\ge4\)\\
+6&Only 3 and 4 are children. A code 2 or 3 is still required.&\(z\ge2\)\\
+2&Only 3 and 4 are children. A code 2 or 3 has occurred.&\(z\ge2\)\\
+7&Only 3 is a child. Code 2 is absent.&Contains 1 and at least one of 2 and 3\\\bottomrule
+\end{tabular}
+\end{center}
+
+Start at \((0)\) in mode 0. The original component has at least two
+minima, since a unique minimum would lie below everything. At a node
+without a certificate append each allowed ideal. Apply these rules,
+keeping the mode unchanged except as indicated.
+\begin{enumerate}
+ \item Mode 0 always continues. At each new zero also try mode 3,
+ covering the possibility that this is the last minimum.
+ \item In mode 3 the word \((0,0,1)\) splits into modes 1 and 7.
+ The exclusion of code 2 in the latter is proved in Section~\ref{one}.
+ \item In mode 1 a child at label 4 splits into modes 4, 5 and 6.
+ A further child later than 4 in mode 1 or 4 returns to mode 3.
+ \item In mode 6 the first code 2 or 3 leads to mode 2.
+\end{enumerate}
+These alternatives allow every actual continuation. The first point
+in a fixed exterior order has no exterior predecessor, so its
+requirement \(g\) obeys the same allowed-code rule. This is the only
+restriction we need on that order.
+
+\para{Inequalities available immediately}
+In mode 0 an exterior minimum has first probability \(a_i>1/28\).
+Hence \(\lambda_K\ge W_K/28\) for every \(K\). Whenever the only
+minima are 1 and 2, the first probability of 1 is at least \(1-q\),
+so \(h_1\le1/(1-q)<1.50083\). When a missing point of a prescribed
+code is required, it is incomparable with the block of named labels
+after its largest predecessor. We may use \(b\) on every subinterval
+of that block. The same observation applies when a later named point
+is known to be incomparable with a whole interval.
+
+\section{One child and three nearly equal starts}\label{one}
+In mode 7 the only minima are 1 and 2, and the only child of 1 is 3.
+The beginnings \(2,12,13\) partition all extensions. The first has
+probability at most \(q\) by comparing 2 with 1. Interchanging 12
+and 21 gives the same bound for the second, and comparing 3 with 2
+gives it for the third. All three probabilities are therefore in
+\([1-2q,q]\).
+
+A point \(i\) of code 2 would give the beginning \(2i\) probability
+at least \((1-2q)/50\) by \eqref{first} and
+\(h_i=w_i+h_2<20.25+3.36\). But the difference between the
+probabilities of \(2\) and \(21\) is at most \(3\eps\), which is
+smaller. Thus mode 7 excludes code 2. Every point after the triple
+is above 1 and at least one of 2 and 3, as is seen by taking the
+first exception.
+
+\subsection{The quantitative cost of near equality}
+Use \(t=W_3,\ s=W_5,\ u=W_7\). The beginnings \(12,21,13\) now
+have probabilities \(t,t,s\), so \(2t+s=1\). After 1 the next
+probabilities of both 2 and 3 are at least
+\(\rho=(1-2q)/(2q)\). This bound persists, giving
+\(u\ge\rho\max(t,s)\). After a missed choice the remaining expected
+rank is at most \(1/\rho\). Splitting by the three beginnings gives
+\[
+ \begin{aligned}
+ h_1&=1+t, & h_2&\le 3t+3s+(s-u)/\rho,\\
+ 2+2t&\le h_3, & h_3&\le2+2t+2(t-u)/\rho .
+ \end{aligned}
+\]
+For example, after \(13\) we first charge rank 3 for point 2. The
+probability of a missed choice there is \(s-u\) before conditioning.
+This gives the correction in the bound for \(h_2\).
+
+In the table an allowance \(c\) means that the left side minus the
+right side is at most \(c\eps\). The checker uses these rounded
+forms to reuse one set of linear combinations.
+\begin{center}
+\begin{tabular}{@{}lr@{\qquad}lr@{}}\toprule
+Inequality&\(c\)&Inequality&\(c\)\\\midrule
+\(s\ge1/3\)&2&\(2h_2-h_3\le2\)&30\\
+\(h_2\le7/3\)&12&\(h_2\le2+2(s-u)\)&12\\
+\(h_3\le10/3\)&20&\(h_3\le8/3+4(t-u)\)&20\\\bottomrule
+\end{tabular}
+\end{center}
+Indeed \(h_2\le1.5+q/2+q/\rho\) and \(h_3\le2+2q/\rho\).
+Use \(h_3\ge2+2(1-2q)\) for the mixed row. For the last two rows
+on the right the errors are bounded by \(1.5\eps+q(1/\rho-2)\) and
+\(2\eps+2q(1/\rho-2)\), respectively.
+
+Write \(M(A)=\E\max_{i\in A} f(i)\). Since the earlier of 2 and 3
+has mean \(2-t\), we obtain
+\begin{equation}\label{triplemeans}
+ M(\{1,2\})\le2.67016,\quad M(\{1,3\})\le3.33922,\quad
+ M([3])\le4.00938 .
+\end{equation}
+
+\subsection{Why both sides of the triple are needed}
+\begin{lemma}\label{sides}
+Both codes 3 and 5 occur. If one of these classes is a singleton,
+its label is smaller than every label of the other class.
+\end{lemma}
+\begin{proof}
+Delete the triple and take a uniform extension of \(S=P\setminus[3]\).
+Let \(U,V\) count the initial runs consisting entirely of points above
+2 but not 3, or above 3 but not 2, respectively. Write \(u_0,v_0\)
+for their means. A fixed list admits \(3+2U+V\) reinsertions of the
+triple. Indeed with start \(12\) or \(21\) we may delay 3 by any
+number from 0 through \(U\), and with start \(13\) we may delay 2
+by any number from 0 through \(V\). Write
+\[
+ N=3+2u_0+v_0,\qquad \beta=\frac q{1-2q}.
+\]
+The probabilities \((1+u_0)/N\) and \((1+v_0)/N\) are in
+\([1-2q,q]\). The ratio of the numerators in either direction is
+at most \(\beta\).
+
+If neither side occurs, the triple lies below all remaining points,
+contrary to connectedness of the original component. A nonempty side
+has a minimal point in \(S\) of the corresponding code. Its first
+probability exceeds \(1/43\) by \eqref{first}, since
+\(2w_i+M_i-1<2(20.25)+3.33922-1<43\). As \(\beta<1+1/43\),
+the other side occurs too.
+
+If the probabilities of beginning on the two sides are \(A,B\),
+then \(u_0\le A/(1-A)\) and \(v_0\le B/(1-B)\). Indeed the
+initial minima outside an ongoing run stay available, with
+nondecreasing probabilities. Since \(A+B\le1\) we have
+\(u_0v_0\le1\). At least one mean is at most 1, so both are at most
+\(2\beta-1<1.01\) and \(N<6.03\).
+
+Let \(j\) be a singleton in one class, \(i\) a member of the other,
+and \(b,a\) their respective first probabilities in \(S\). Denote
+the corresponding mean runs by \(Y,X\). Every positive run on the
+singleton side starts with \(j\).
+
+\para{A lower bound for \(b\)}
+Let \(y\) be the first label of either code. Its wait and
+\eqref{triplemeans} give \(y<27\). If \(17\le y\le26\), every label
+from 4 through \(x=y-1\) is above the whole triple, so
+\(D_y\subseteq D_x\). Apply \eqref{cap} of Section~\ref{delay} with
+\(B=k=0\). That estimate uses only the rank bounds and
+\eqref{triplemeans} in this case. Direct substitution at the ten
+integers gives
+\[
+ y-2.36\le h_x\le F(y,3.33922,0,0)<y-2.36 .
+\]
+Thus \(y\le16\). It is minimal in \(S\), with exactly two predecessors
+in \(P\). By \eqref{first}, its first probability in \(S\) is at least
+\(1/(2(16+1.36)-3)>1/32\). Consequently
+\(\max(X,Y)>1/32\). Since \(1+Y\ge(1+\max(X,Y))/\beta\) and
+\(Y\le b/(1-b)\), we obtain the useful bound
+\begin{equation}\label{singleton}
+ b>1-32\beta/33>1/37.
+\end{equation}
+The first point \(y\) need not be on the singleton side.
+
+\para{Comparison in the smaller poset}
+Suppose \(i<j\) and let \(p=\PP_S(j\triangleleft i)\).
+In \(P\) this probability is at most \(q\). Every list counted by
+\(p\) has at least three reinsertions, and a positive run on \(j\)'s
+side supplies at least its length in additional choices. Therefore
+\begin{equation}\label{pupper}
+ b\le p\le(qN-Y)/3\le (1+(3q-1)N)/3<.33555 .
+\end{equation}
+The penultimate step uses \(1+Y\ge(1-2q)N\).
+
+In \(S\) both points are minimal. Applying \eqref{minima} from
+Appendix~\ref{local} to \(S\) gives
+\[
+ p\ \ge\sum_{k\ge0}\frac{b(1-ka)_+}{(1+b)^{k+1}}
+ \ \ge 1-\frac ab\bigl(1-(1+b)^{-1/a}\bigr).
+\]
+Indeed, moving \(i\) to the front injects the lists with a given
+rank of \(i\) into those starting there, so \(\PP_S(f(i)>k)\ge(1-ka)_+\).
+For the second inequality put \(m=\lfloor1/a\rfloor\),
+\(\xi=1/a-m\) and \(z=(1+b)^{-1}\). The sum equals
+\(1-(a/b)(1-(1-\xi)z^m-\xi z^{m+1})\). Convexity gives
+\((1-\xi)z^m+\xi z^{m+1}\ge z^{1/a}\).
+\para{Two tangents suffice}
+Write \(t=a/b\), \(L=\log(1+b)/b\). Since \(a\le X\le
+\beta(1+Y)-1\) and \(Y\le b/(1-b)\), we obtain
+\[
+ t\le T(b):=\frac{1+(\beta-1)/b}{1-b}
+   =\frac{\beta}{1-b}+\frac{\beta-1}{b}.
+\]
+For any \(\lambda>0\), take the tangent to \(1-e^{-x}\) at
+\(x=\lambda\). Its intercept is nonnegative, so
+\[
+ 1-p\le t(1-e^{-L/t})\le
+ [1-(1+\lambda)e^{-\lambda}]T(b)+e^{-\lambda}L .
+\]
+The right side is convex in \(b\). Indeed, \(T\) is convex by
+partial fractions and \(L=\int_0^1(1+bs)^{-1}\,\dd s\).
+By \eqref{singleton} and \eqref{pupper}, two intervals suffice.
+\begin{center}\small
+\begin{tabular}{@{}cccc@{}}\toprule
+Range of \(b\)&\(\lambda\)&Left endpoint, upper bound&Right endpoint, upper bound\\\midrule
+\([1/37,.2]\)&.85&.6632&.6556\\
+\([.2,.336]\)&.60&.6553&.6589\\\bottomrule
+\end{tabular}
+\end{center}
+For rational checks use \(L\le\sum_{k=0}^4(-b)^k/(k+1)\)
+and \(e^{-\lambda}\ge\sum_{k=0}^7(-\lambda)^k/k!\). The
+coefficient of the exponential is \(L-(1+\lambda)T(b)<0\).
+Thus \(p\ge1-.6632>.33555\), contradicting \eqref{pupper}.
+\end{proof}
+
+\para{Use in the tree}
+If neither class has appeared then at least three members in total
+are missing, including one on each side, since two singletons would
+each have to precede the other. If just one class has appeared the
+absent class needs at least two points. A singleton so far that
+follows the other class needs a further member. Each required point
+has next probability at least \(1/45\) once available. Add the
+corresponding contributions to the bound on \(\lambda_K/W_K\).
+When both classes are absent,
+\(\lambda_3+\lambda_5\ge3(1-2q)/45\), giving
+\(1/45\le\lambda_3+\lambda_5\) with allowance \(\eps\).
+
+\section{Exactly two children of the first point}\label{two}
+In modes 2, 5 and 6 the only minima are 1 and 2, and the only
+children of 1 are 3 and 4. We first bound the mean time by which
+both minima have appeared. When every remaining point is above 3
+or 4, a second count gives two further prefix inequalities.
+
+\subsection{How long do we wait for both minima?}\label{twofirst}
+We need just one bound, uniform over these three modes:
+\begin{equation}\label{mean12}
+ M([2])=\E\max\{f(1),f(2)\}\le3.245 .
+\end{equation}
+The idea is to bound the probability \(u\) of choosing 2 immediately
+after an initial 1. A small \(u\) forces frequent starts with 3 or 4.
+The orders \(4\triangleleft3\) and \(3\triangleleft2\) cannot both
+accommodate that much probability.
+
+Write \(r=\PP(1\triangleleft2)\). Since 1 and 2 are the only minima,
+\(r\) is the probability of starting at 1. Set
+\(\alpha=(1-r)/r\) and \(Q=q/r=q(1+\alpha)\).
+Use the following conditional probabilities.
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}\toprule
+Start&Next choices&Probabilities\\\midrule
+\(1\)&\(2,3,4\)&\(u,v,w\), with \(u+v+w=1\)\\
+\(12\)&4, or a point other than 3 and 4&\(p,e\), respectively\\
+\(14\)&3, or a point other than 2 and 3&\(t,k\), respectively\\\bottomrule
+\end{tabular}
+\end{center}
+Here \(p,e\) need not sum to one, and likewise for \(t,k\).
+Since \(12\) and \(21\) have equal probability, the chance of
+choosing 1 after an initial 2 is \(u/\alpha\). Hence
+\[
+  u\le\alpha\le q/(1-q)<.501,\qquad Q<.501 .
+\]
+Persistence of available choices gives \(p\ge w,\ t\ge v\) and
+\(e\ge1-u/\alpha\), since every alternative to 1 after an initial
+2 remains available after \(21\). Interchanging the last two
+entries in \(142\) gives \(wk=w(1-t)-up\).
+
+\para{Two disjoint-event counts}
+Set \(R=\alpha+u+2u(1-u/\alpha)\). We claim
+\begin{equation}\label{twocount}
+ Q\ge w+Rp,\qquad
+ Q\ge (1-u-w)(1+w+w^2)-uv(p-w).
+\end{equation}
+For \(4\triangleleft3\), count the starts \(14\) and \(124\),
+then lists starting with 2 in which 4 immediately follows 1,
+then the starts \(12b4,21b4\) where \(b\) has code 2 or 3.
+These four families are disjoint. Their probabilities are at least
+\(rw,rup,(1-r)p,2ruep\), respectively. In the third family 3 and
+4 both need 1, and once 1 appears the probability of 4 is at least
+\(p\). The same persistence gives the last bound. Divide by \(r\).
+
+For \(3\triangleleft2\), count \(13,143,14c3\), where \(c\)
+ranges over the alternatives counted by \(k\). This gives
+\[
+ Q\ge v+t\big[w(2-t)-up\big].
+\]
+The function \(z\mapsto z[w(2-z)-up]\) is increasing on \([v,t]\)
+since \(w(1-t)\ge up\). Substituting \(v\) for \(t\) gives the
+second inequality of \eqref{twocount}.
+
+\para{Trading probability between the two counts}
+Suppose \(u\le .372\). We have \(w\le Q/(1+R)\le q<.334\),
+and the starts \(13,143\) alone give
+\[
+ .501> Q\ge v(1+w)=(1-u-w)(1+w).
+\]
+The last product decreases in both variables. Taking \(w=.334\)
+forces \(u>.29\), and taking \(u=.372\) forces \(w>.2\).
+
+Put \(W=Q/(1+R)\) and \(F_u(z)=(1-u-z)(1+z+z^2)\).
+The first count bounds how much larger \(p\) can be than \(w\):
+\[
+ uv(p-w)\le uv(1+1/R)(W-w)
+ \le v(u+1/2)(W-w)\le\tfrac12(W-w).
+\]
+Here \(R\ge2u\), \(v<.51\), and \(u+.5\le.872\).
+On \([.2,.334]\) we have
+\[
+ \tfrac12 < -F_u'(z)=u(1+2z)+3z^2<1.
+\]
+Thus increasing \(w\) to \(W\) costs at least the entire error
+term. The second count gives \(Q\ge F_u(W)\).
+
+\para{Comparison with one reference point}
+Let \(a=.501-\alpha,\ b=.372-u\) and
+\(R_* = .501+3(.372)-2(.372)^2/.501\).
+Then \(R_*-R\le3(a+b)\). Indeed
+\(u^2/\alpha-(.372)^2/.501\le u^2(1/\alpha-1/.501)\le a\).
+As \(.243(1+R_*)>.501\) and \(1+R>1.58\),
+\[
+ (1+R)(W-.243)\le(.729-q)a+.729b,\qquad
+ W\le.243+a/3+b/2 .
+\]
+The same derivative bound and the linear dependence on \(u\) now give
+\[
+ Q\ge F_u(W)\ge F_{.372}(.243)+b-a/3-b/2
+  > .501-qa>Q,
+\]
+since \(F_{.372}(.243)=.501288865\). We conclude \(u>.372\).
+
+\para{Waiting for the second minimum}
+After the first entry the remaining mean wait is at most \(1/u\)
+or \(\alpha/u\), according as that entry was 1 or 2. This follows
+by persistence at each subsequent choice. Consequently
+\[
+ M([2])\le1+\frac{1+\alpha^2}{(1+\alpha)u}
+ \le1+\frac{.834}{.372}<3.245 .
+\]
+For the middle inequality check the convex quadratic
+\(1+\alpha^2-.834(1+\alpha)\) at \(.372\) and \(.501\).
+This proves \eqref{mean12}.
+\subsection{Two more constraints when codes 2 and 3 are absent}
+In mode 5 every point beyond \([4]\) is above 3 or 4. Take a uniform
+list of the remainder. Let \(U,V,L\) be the lengths of the initial
+runs avoiding successors of \(4,3,2\), respectively. In this
+subsection \(u,v,l\) denote their means. Since each remaining
+point is above 3 or 4, a nonempty \(U\) run stops \(V\) at once,
+and conversely.
+
+Write \(F,G,H\) for the numbers of completions, of completions with
+\(3\triangleleft2\), and of completions with \(4\triangleleft3\).
+With \(A=\min(U,L)\) and \(B=\min(V,L)\), insertion gives
+\[
+\begin{aligned}
+ F&=8+3(U+V)+2L+(U+V)L+A+B,\\
+ G&=3+U+2L+UL+A+BL-\tbinom B2,\\
+ H&=4+3V+L+VL+B .
+\end{aligned}
+\]
+To derive these formulas, first omit 1 and 2. If 3 comes before 4,
+the list must start at 3, since each remaining point needs 3 or 4.
+Insert 4 after \(j\) entries of the residual list, \(0\le j\le U\).
+In the other order start at 4 and insert 3 after \(0\le j\le V\)
+entries. Restore 1 at the front. The number of points now preceding
+the first successor of 2 is \(T_j=L+2+\ind_{\{j\le L\}}\),
+also when the successor is the ceiling. Indeed exactly the first
+\(L\) residual entries are allowed before 2, together with 1,
+the first child, and the other child if \(j\le L\).
+Inserting 2 into the \(T_j+1\) possible slots gives
+\[
+\begin{array}{c|ccc}
+ \text{First child and range}&F&G&H\\\hline
+ 3,\ 0\le j\le U&T_j+1&T_j-1&0\\
+ 4,\ 0\le j\le V&T_j+1&(T_j-j-2)_+&T_j+1 .
+\end{array}
+\]
+In the second row the positive part is \(L+1-j\) when \(j\le L\)
+and zero otherwise. Summing columns gives the stated counts.
+
+The probabilities of \(3\triangleleft2\) and \(4\triangleleft3\)
+in the full poset are \(\E G/\E F,\E H/\E F\), since each full
+extension has a unique underlying residual list.
+Both \(3\E G-\E F\) and \(3\E H-\E F\) are at
+most \(R=3\eps\E F\). We only need \(R<1\). Indeed
+\(\E F=1/W_{15}\), and multiplying the four probabilities in
+the start \(1234\) gives, by \eqref{first},
+\[
+ W_{15}\ge (1-q)c_2c_3c_4
+ =\frac{1-q}{5.72\cdot 6.72\cdot 8.72}>3\eps.
+\]
+
+For the first constraint, combine the two counts before averaging.
+Direct expansion gives
+\[
+ \begin{aligned}
+ (3H-F)+\tfrac12(3G-F)
+ &=\tfrac92+\tfrac92V+3L-3U\\
+ &\quad+\tfrac32\left(VL+B+BL-\tbinom B2\right).
+ \end{aligned}
+\]
+The parenthesis is nonnegative since \(B\le L\). The left side
+has expectation at most \(3R/2\), so \(u\ge1.5+1.5v+l-R/2\).
+In particular \(u>1\).
+
+\para{Counting the common part of two runs}
+In the second constraint the issue is how much longer \(V\) can
+continue after the common run \(B=\min(V,L)\). We claim
+\[
+ \E[B(V-B)]\le\E B .
+\]
+Let \(\alpha=\PP(U>0)\). The initial minima that stop \(U\)
+stay available throughout its run. Thus \(\PP(U\ge j)\le\alpha^j\)
+for \(j\ge1\). Since \(u>1\), we must have \(\alpha>1/2\). Now the initial
+minima that \emph{start} \(U\) stop \(V\). While \(V\) continues
+they stay available with total probability at least \(\alpha\).
+After any specified first \(h\) entries with \(B\ge h\), the
+expected remaining length of \(V\) is therefore at most
+\((1-\alpha)/\alpha<1\). The condition \(B\ge h\) is decided
+by those entries. Consequently
+\[
+ \E[B(V-B)]\le\E\sum_{h=1}^B(V-h)
+ \le\sum_{h\ge1}\PP(B\ge h)=\E B.
+\]
+The expansion of the second count is
+\[
+ 3G-F=1-3V+4L+2UL+2A+
+       2B(L-B)+\binom{B+1}{2}-B(V-B).
+\]
+Since \(\binom{B+1}{2}\ge B\), the last two terms have nonnegative
+sum in expectation. Thus \(3v\ge1+4l-R\). Substituting in the
+first constraint gives \(u\ge2+3l-R\).
+
+After a specified listing of \(\{1,2,3\}\), the missing 4 admits
+\(1+U\) insertion slots in the residual list. The analogous
+counts for the missing 3 and 2 are \(1+V\) and \(1+L\). Therefore
+\((W_7,W_{11},W_{13})=W_{15}(1+u,1+v,1+l)\). As \(RW_{15}=3\eps\),
+the required rows are
+\begin{equation}\label{extra}
+ 3W_{13}\le W_7+3\eps,\qquad 4W_{13}\le3W_{11}+3\eps .
+\end{equation}
+
+\section{A required point with a later label}\label{delay}
+Here is the mechanism that keeps the tree short. If a point with
+few predecessors has not yet appeared, placing its label very far
+to the right forces a large jump in mean rank just before it. That
+jump can conflict with the upper bound on the next mean.
+
+\subsection{The general estimate}
+Let \(y\) be a required exterior point, \(x=y-1\), with \(x\inc y\).
+Put \(B_0=\PP(f(x)<T_y)\) and choose \(M\ge M_y\),
+\(B_0\le B\le.18\). For \(B>0\) assume \(y\ge8,\ M\le3.34\). We always allow \(k=0\). If
+\(D_y\subseteq D_x\) and \(B=0\), we also allow any integer
+\(0\le k\le m\), where \(m\) is the count in \eqref{earlier}. Put
+\[
+ s=1-q,\quad C=\frac{s(s-B)/2-q^2}{q(1-B+q)},\quad
+ I=I(\max(1,y-1.36-M)).
+\]
+Take \(A=0\) for \(k=0\). Otherwise, in the applications the following
+denominator is positive, and we set
+\[
+ U=\frac{q(1+q)}{y-2.36-M+qk/2},\qquad
+ A=\max\{qk/2,\ kq-\tbinom{k+1}2 U\}.
+\]
+Then the upper bound used in every case is
+\begin{equation}\label{cap}
+ h_x\le F(y,M,B,k):=
+ M+\frac{(y+2.36-I-M)/1.0930-s/2-CB}{1+C}-A.
+\end{equation}
+
+\begin{proof}
+Write \(p=\PP(y\triangleleft x)\le q\) and
+\(a=\PP(f(y)=f(x)+1)\). Lemma~\ref{comparison} in
+Appendix~\ref{local}, first with \(k=0\), gives
+\begin{align}
+ h_y-h_x&\ge\frac{(1-p)(1-p-B_0)/2-p^2}{a}+(1-p)/2,\label{delay1}\\
+ h_x-M_y+B_0&\le p(1-B_0+p)/a .\label{delay2}
+\end{align}
+This includes the case of an empty predecessor set. Increasing
+\(p\) to \(q\) weakens both bounds.
+For \(B>0\), \(y\ge8\) and \(M\le3.34\) in our applications,
+covering both \(3.245\) and \(3.33922\).
+Thus \(h_x-M_y\ge8-2.36-3.34>4/3\).
+For \(H\ge4/3\), \(C(B)(H+B)\) decreases on \([0,.18]\) by
+differentiation and increases in \(H\). This permits substitution of
+\(B,M\) after eliminating \(1/a\).
+
+For \(k>0\) we have \(B=0\). Retaining the correction in
+Lemma~\ref{comparison} improves both inequalities, even after
+replacing \(p\) by \(q\), by \(kq-\binom{k+1}2 a\ge kq/2\).
+Indeed \((k+1)a\le p\) and \(t^2/a-kt\) increases on \([p,q]\)
+as a function of the probability parameter.
+The weaker gain and \(h_x\ge y-2.36\) give \(a\le U\), hence the
+gain \(A\) in both places. Altogether
+\[
+ h_y-h_x\ge s/2+C(h_x-M+B+A)+A .
+\]
+By \eqref{end} and \(w_y\ge y-1.36-M\),
+\(h_y\le M+(y+2.36-I-M)/1.0930\). Solving gives \eqref{cap}.
+\end{proof}
+
+\para{How to read the following tests}
+The wait bound gives \(y<M+21.61\). In all cases \(y\le26\).
+Suppose \(n\) points are named and the intervening block ending at
+\(x\) is incomparable with \(y\). To prove \(h_n\le H\) we start
+with \(h_n\ge H\). A direct test is the strict inequality
+\begin{equation}\label{direct}
+ \max\{y-2.36,\ H+b(x-n)\}>F(y,M,B,k).
+\end{equation}
+For a stronger test keep lower bounds \(h'_i\) for the means,
+starting at \(h'_n=H\). At each successive \(j\) take the maximum
+of \(h'_i+b(j-i)\) over \(n\le i<j\). When \(M_j\le R\), we may
+also use the following three consequences of \eqref{gaps} and
+\eqref{earlier}.
+\[
+\begin{aligned}
+ h_j&\ge L(h_{j-1},R)=(h_{j-1}+.4416-.0930R)/.9070,\\
+ h_{j+1}&\ge N(h_j,R)=h_j+.4416+.0930(h_j-R),\\
+ h_j&\ge D(h_{j-1},R,k)=h_{j-1}+.33315+.24855(h_{j-1}-R)+.2083k .
+\end{aligned}
+\]
+The last requires \(D_j\subseteq D_{j-1}\) and the stated count
+\(k\). In these tests the resulting lower bound on \(h_x\) replaces
+\(H+b(x-n)\) in \eqref{direct}. Once proved, a bound at \(n\)
+implies \(h_i\le H-b(n-i)\) throughout the named part of the block.
+
+We need one refinement if \(x\) has a greatest predecessor \(u\).
+For \(t\ne x\) we have
+\begin{equation}\label{erasure}
+ \PP(x\triangleleft t)\le\frac{\E(f(t)-f(u))_+}{h_x-h_u}.
+\end{equation}
+In the exponential coordinates of Section~\ref{foundations}, erase \(x\)
+and center the remaining coordinates at \(u\), retaining the
+translated floor and ceiling. Both the insertion length \(V\) for
+\(x\) and \((Z_t-Z_u)_+\) increase in these coordinates. The density
+is proportional to the exponential of floor minus ceiling on a
+region of order constraints. By Lemma~\ref{assoc} the tilt by \(V\) that restores
+the full law can only increase the latter mean. The portion of the
+slot allowing \(x\) before \(t\) has length at most \((Z_t-Z_u)_+\).
+Divide by the erased mean length \(1/a_x\), which is at least
+\(w_x=h_x-h_u\). The last inequality is the wait bound of
+Section~\ref{foundations}. Conditional means
+of positive time differences equal the corresponding rank differences.
+
+\subsection{An exterior minimum or a further child}
+In mode 0 a later minimum has \(M=B=k=0\) and \(y\le21\).
+The following slightly relaxed bound allows two extra values of \(y\).
+Apply the span estimate separately on the intervals on each side of \(n\).
+\[
+ h_i\le\max_{n<y\le23}
+       \{F(y,0,0,0)-b(y-1-n)\}-b(n-i).
+\]
+
+In modes 1 and 4 choose the first later child \(y\) and
+\(M=1.50083\). If \(x\) is above 1 use \(B=0\). Otherwise the
+conditional chance to choose 1 stays at least \(1-q\) until it
+occurs. For \(x\) to occur first among these two, all its predecessors
+and then \(x\) must precede 1. Hence \(B_0\le q^{|D_x|+1}\).
+Use \(.11136\) for a nonminimum and \(.03716\) with at least two
+predecessors. The \(.11136\) test excludes \(y\ge18\), so
+\(\lambda_K\ge.025W_K\) when \(1\in K\) by \eqref{first}.
+
+For \(n=7,8,9\) take \(H=.8n+2.25\), improved to \(9.43\)
+at 9. In the direct test only \(y=n+3,\ D_x=\{2\}\) can remain.
+Use \(L(H+b(1),3.36)\) at \(x\) there.
+
+\para{A refinement at nine labels}
+If \(3,\ldots,9\) are all above 1 and \(d_9\ge7\), take \(H=8.85\).
+For \(x\) above 1, the direct test with \(k=1\) succeeds. With
+\(k=0\) only \(y=11,12\) remain. An ancestor after 9 would require
+a code-2 ancestor \(v\), giving \(h_x\ge h_v+w_v\ge2(H+b(1))-3.36\).
+Otherwise \(D_x\subseteq[2]\), so \(M_x\le3.861\) and we apply \(L\).
+If \(x\) is not above 1, choose a code-2 point \(v\) among \(x\)
+and its ancestors. Test \(10\le v\le x\) using \(L,N\) at \(v\)
+with \(R=3.36\). Use \(B=.03716\) if \(v<x\). For \(v=x\)
+use the smaller of \(.11136\) and \(.50083/(h'_x-3.36)\) by
+\eqref{erasure} and \(h_1-1\le.50083\).
+
+\subsection{An exterior code 2 or 3}
+In mode 6, let \(y\) be the first exterior label of code 2 or 3.
+Put \(x=y-1\). By \eqref{mean12}, \(M_y\le M:=3.245\).
+As \(2w_y+M_y-1<43\), \eqref{first} gives
+\(\lambda_K\ge.022W_K\) if \([2]\subseteq K\).
+
+Suppose \(2\in D_n\). All labels from 3 to \(x\) are above 1
+and incomparable with \(y\). Indeed, a first point not above 1
+would have code 2, and no label larger than 2 is a predecessor
+of \(y\). Hence \(B_0=\PP(f(x)<T_y)\le E\), where
+\[
+ E=\PP(\text{some exterior entry precedes }2)
+   =\sum_{K:\,2\notin K}e(K)\lambda_K .
+\]
+If \(x=n\), this follows from \(2\in D_n\). Otherwise \(x\)
+is itself exterior.
+
+We use \(h_n\le H_n+c_nE\) in the following cases.
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+\(n\)&7&8&9&10&11\\\midrule
+\(H_n\)&7.958&8.688&9.418&10.450&10.840\\
+\(c_n\)&6&6&6&6&9\\\bottomrule
+\end{tabular}
+\end{center}
+At \(n=11\) we require that \emph{each} of \(5,\ldots,11\)
+be above both 1 and 2. The checker verifies this hypothesis
+wherever it uses this last column. Some scores use the weaker
+constant \(10.883\) in that column.
+
+\para{Only two endpoints}
+For \(E\ge.18\) use displacement. Suppose \(0\le E\le.18\) and
+write \(j=x-n\). Then \(0\le j\le18\) by \(y\le26\).
+Write \(F_y(B)=F(y,M,B,0)\) for \eqref{cap}. We may use the
+bound at \(B=E\) even when \(D_y\subseteq D_x\), since the
+proof with \(k=0\) permits any upper bound on \(B_0\).
+To contradict \(h_n\ge H_n+c_nE\), it suffices to show
+\begin{equation}\label{twoends}
+ H_n+c_n B+b(j)>F_y(B)\qquad(B=0,\ .18).
+\end{equation}
+Indeed the same strict inequality holds between the endpoints.
+To see this, put \(N=s(s-B)/2-q^2\), \(D=q(1-B+q)\) and
+\(T=(y+2.36-I-M)/1.0930-s/2\), where \(s=1-q\).
+For an affine lower bound \(L(B)\) of slope \(c_n\),
+\(L(B)>F_y(B)\) is equivalent to
+\[
+ (L(B)-M)(D+N)-TD+BN>0 .
+\]
+Here \(D+N>0\), and this polynomial is concave since its quadratic
+coefficient is \(-c_n(q+s/2)-s/2\).
+
+For clarity, the following short checks verify \eqref{twoends}
+except at \(n=11,\ j=1,2\). Increments in \(y\) increase
+\(F_y(0)\) by at most \(.733\) per step and \(F_y(.18)\) by at
+most \(.809\), by the formula and monotonicity of \(I\).
+The entries below are lower bounds rounded down.
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+\(n\)&7&8&9&10&11\\\midrule
+\(H_n-F_{n+1}(0)\)&.089&.094&.096&.399&.059\\
+\(H_n+.18c_n-F_{n+1}(.18)\)&.712&.642&.569&.796&.920\\\bottomrule
+\end{tabular}
+\end{center}
+At \(.18\), use \(b(j)\ge.7903j-.216\) and
+\(.569-.216-.019(18)>0\). At zero use \(b(j)\ge.74j\)
+for \(j\ge3\). Both estimates follow from the nine residues
+in Proposition~\ref{rankprop}. For \(n\le10\), \(j=1\) follows
+from \(b(1)=.66465\), and direct substitution at \(j=2\) gives
+\(H_n+b(2)-F_{n+3}(0)>.001\) in all four cases.
+
+\para{The last column}
+For \(n=11\) and \(x=12,13\), consider the predecessors of \(x\).
+If one belongs to \([5,11]\), its predecessors contain \(D_y\)
+by the hypothesis on this column. Use \eqref{cap} with \(B=0\)
+and \(k=1\), gaining at least \(q/2\). This suffices since
+\(.059+q/2+b(j)>.733j\) for \(j=1,2\).
+
+Otherwise the gap \(h_x-h_{x-1}\) is at least \(.76\).
+Indeed, if there is a predecessor after 11 it must be \(x-1=12\),
+giving a gap of at least 1. In the remaining case \(D_x\subseteq[4]\).
+The three smaller ranks of these four labels sum to at least 6,
+so
+\[
+ M_x\le h_1+h_2+h_3+h_4-6
+ \le 4.245+4.36+5.36-6=7.965 .
+\]
+Thus \(w_x\ge10.840+.66465-7.965\), and \eqref{gaps} proves
+the gap claim. Replace \(b(j)\) in \eqref{twoends} by
+\(.76+(j-1).66465\). This improves the bound at \(.18\) and
+suffices at zero because \(.059+.76+(j-1).66465>.733j\).
+This proves the last column.
+\subsection{A missing side of the triple}
+In mode 7 at \(n=9\), suppose Lemma~\ref{sides} requires an exterior
+member. Let \(y\) be the first later point of either code 3 or code 5.
+Use \(M=2.67016\) or \(3.33922\) respectively. The block from 4
+through \(x\) is incomparable with \(y\). In every test
+\(10\le y\le26\). We list the bounds \(H\) on \(h_9\) in increasing
+order of specificity, retaining the strongest applicable one.
+
+\para{Neither class named}
+Every point from 4 through \(x\) is above \([3]\). Let \(k\)
+count predecessors of \(x\) outside \([3]\). Each contributes to
+\(m\) in \eqref{earlier}. Use \(B=0\) and the larger of the two
+values of \(M\).
+\begin{center}\small
+\begin{tabular}{@{}lr@{}}\toprule
+Condition on the named word&\(H\)\\\midrule
+No further condition&9.442\\
+\(|D_9|\ge4\)&9.245\\
+\((d_4,\ldots,d_9)=(7,15,15,31,31,127)\)&9.100\\
+\((d_4,\ldots,d_9)=(7,7,15,63,63,127)\) or \((7,15,31,63,63,127)\)&8.985\\\bottomrule
+\end{tabular}
+\end{center}
+
+The first row passes directly. In the second, \(x=9\) gives \(k\ge1\).
+For \(x\ge10\) only \(k=0\) needs help. Then \(d_x=7\) and we use
+\(D\) at \(x\) with \(R=4.00938\) and count zero.
+
+For the last two rows \(x=9\) gives four extra predecessors.
+Otherwise \(k\ge3\) passes directly and \(k=0\) is as above.
+For \(k=1\) only \(y\le14\) remains, and for \(k=2\) only
+\(y\le12\). No extra predecessor after 9 is possible. Indeed a
+code-7 ancestor there forces \(h_x\ge2(H+b(1))-4.00938\).
+An ancestor there with one extra predecessor must have that
+predecessor of code 7, hence of label at most 5 by the previous
+exclusion and the displayed words. Now \(2(H+b(1))-6.36\) suffices.
+
+For \(H=9.10\) only \(k=1,\ y\le12\) remain. The sole extra
+predecessor is 4. If the preceding label is above 4, apply \(D\)
+at \(x\) with \(R=5.36\). Otherwise \(x=11,\ d_{10}=7\), so use
+\(D\) at 10 with \(R=4.00938\), followed by \(b(1)\).
+
+For \(H=8.985\) choose the first \(j\) from 10 through \(x\) that
+is not above all of \([6]\). Such \(j\) exists since \(k\le2\).
+Every label from 7 to \(j-1\) is above \([6]\), so \(D_j\) is a
+proper ideal in \([6]\). Inspection gives \(M_j\le7.721\).
+The only incomparable maximal predecessors needing combination
+are 4 and 5, whose earlier rank is at least 4. At \(x\) take
+\(R=6.36\) for \(k=1\), \(7.721\) otherwise. For each possible
+\(j\) use \(D\) at \(j\), with the tighter bound if \(j=x\).
+Use count 1 if \(j=10\), since \(7\in D_9\) and \(D_7=[6]\),
+and zero otherwise. Apply \(L\) at \(x\) as well.
+
+\para{At least one class named}
+If \(d_9\) is 3 or 5, displacement gives \(H=10.36\).
+Otherwise use the following table. A mask contains another if
+it contains every one of its set bits.
+\begin{center}\small
+\begin{tabular}{@{}p{.80\linewidth}r@{}}\toprule
+Condition&\(H\)\\\midrule
+No further condition&10.238\\
+\(d_9\) contains 7 or equals 21, and no code 3 or 5 occurs at labels 6 through 9&9.970\\
+\((d_4,d_5,d_6)=(3,5,15)\), each of \(d_7,d_8,d_9\) contains 15,
+and \(d_9\) contains 31&9.530\\\bottomrule
+\end{tabular}
+\end{center}
+If \(D_y\subseteq D_x\), the direct test with \(B=k=0\) suffices.
+Otherwise \(x\) lies on the opposite side. Let \(k\ge1\) now count
+its predecessors outside \([3]\), \emph{using zero} in the fourth
+argument of \(F\). For \(x\) to precede the missing point of the
+triple we need \(12\) or \(21\) if \(d_y=5\), and \(13\) if \(d_y=3\).
+There must be \(k+1\) further failures to choose that point while
+its probability is at least \(\rho\). Consequently we may take
+\[
+ B=\frac{1.01437}{3\cdot2^{\min(k,3)+\ind_{\{d_y=3\}}}} .
+\]
+The first row passes directly. In the second row only \(d_y=5,k=1\)
+needs an extra test. Then \(x\ge10\) has a greatest predecessor of
+label 4 or 5. Use \(L\) at \(x\) with \(R=6.36\).
+
+For the final row put \(u=4\) if \(d_y=5\), \(u=5\) otherwise.
+The first \(v\) after 9 among \(x\) and its ancestors lies on
+\(x\)'s side with sole extra predecessor \(u\). Test \(10\le v\le x\)
+with \(v=x\) exactly for \(k=1\). Use \(L,N\) at \(v\) with
+\(R=u+1.36\). At \(v=10\) also use \(D\) with count zero.
+For \(v=11,\ u=4\), either 10 is above 4 and \(D\) applies at 11,
+or \(M_{10}\le6.36\) and \(L\) applies at 10. Use the weaker of
+these alternatives. For \(k=1\) reduce \(B\) to its minimum with
+\(.66961/(h'_x-R)\) by \eqref{erasure}. Indeed \(u\) precedes the
+missing point with probability at most \(q\), and the remaining
+mean rank of that point is at most \(1/\rho\), with
+\(q/\rho\le.66961\). This completes the list of forward tests.
+
+\newpage
+\section{Closing the tree}\label{finish}
+\para{How the local comparisons enter}
+For nested predecessor sets put \(B=0\) in Lemma~\ref{comparison},
+and use the full count \(m\) and the probability bound \(q\) to obtain
+\eqref{earlier}. For a delayed label the choice \(k=0\) gives
+\eqref{delay1} and \eqref{delay2}, while the exact term
+\(\Delta_k(q)\) gives the improvement used in \eqref{cap}.
+In both applications we only need \(p\le q\).
+
+\para{The two-child case}
+Only the bound on \(M([2])\) in \eqref{mean12} is needed from
+Section~\ref{twofirst}. In mode 6, the last column of the
+delayed-label table has the additional hypothesis that labels
+5 through 11 are above both minima. All 38 terminal nodes using
+that column satisfy this hypothesis. The other nodes need no
+such assumption.
+
+\begin{proof}[Proof of Theorem~\ref{thm}, given Proposition~\ref{rankprop}]
+At each node use the inequalities proved for its mode. The comparison
+rows use \(1/3\) with allowance \(\eps\). Section~\ref{one} and
+\eqref{extra} give the other allowances. All remaining rows have
+zero allowance before the uniform subtraction in
+Lemma~\ref{criterion}. A certificate specifies just the rows used and
+their nonnegative integer multipliers. The companion regenerates
+their coefficients from the word and verifies the hypotheses of
+each selected row.
+
+Starting at \((0)\) in mode 0, a traversal accepting a node only
+when it has a certificate gives the following counts of distinct
+terminal nodes. Each uncovered node is expanded by the rules of
+Section~\ref{tree}. The checker requires both that the traversal
+terminate and that its terminal set equal the supplied set.
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrrrrrr@{}}\toprule
+Named labels&3&4&5&6&7&8&9&10&11&Total\\\midrule
+Nodes&3&30&182&534&1866&3180&3781&1188&338&11102\\\bottomrule
+\end{tabular}
+\end{center}
+For each node the test of Section~\ref{cert} gives nonnegative
+total score for every exterior order. The counts by mode \(0,\ldots,7\)
+are \(435,1197,3584,610,859,478,1190,2749\). Lemma~\ref{criterion}
+excludes all of them. The assumed component must follow some branch
+and hence reach an excluded node, a contradiction. The component
+reduction in Section~\ref{intro} proves the claim.
+\end{proof}
+
+\clearpage
+\section*{Guide to the proof of the estimates}
+\markboth{Guide to the estimates}{}
+\pdfbookmark[1]{Guide to the proof of the estimates}{proofguide}
+The short prefixes in the main proof work because a point's label
+and its expected rank differ by at most \(1.36\). We derive this
+bound independently of the tree. Thus one may check the estimates
+in the order below before reading any prefix certificate.
+
+\para{Probabilistic inputs}
+Section~\ref{foundations} uses Kahn--Saks to bound the wait of
+a point and states Prékopa's theorem, applied in Appendix~\ref{pairs}
+to the distribution of a time difference. In Appendix~\ref{local},
+we apply FKG in two coordinate systems. Varying the floor
+allows us to compare two increasing events in Section~\ref{twomin}.
+Centering at \(x\) makes the position of \(y\) an increasing
+coordinate in Section~\ref{unfinished}.
+
+The proof of the first inequality in
+\eqref{first} and the monotonicity argument following it use no
+numerical rank bound. Only the second inequality in \eqref{first}
+uses the displacement bound \(1.36\).
+
+\para{The two local comparisons}
+Appendix~\ref{local} can be read immediately after
+Section~\ref{foundations}. Its first part is applied after the
+three initial points have been deleted. This explains why
+\eqref{minima} must hold with no balance hypothesis on the remaining
+poset. The second part keeps the reversal probability \(p\) as a
+variable. Only at the application in \eqref{earlier} or
+\eqref{cap} is it necessary to know that \(p\le q\).
+
+\para{What makes the insertion calculation finite}
+Section~\ref{prices} treats one erased point by integrating a
+convex function over a single interval. For two erased points,
+Sections~\ref{prices}--\ref{applications} use a different argument.
+No matter how long the remaining list is, the legal positions
+are described by four endpoints. Ordering them leaves only three
+gaps. The sum over insertions is piecewise cubic in these gaps,
+so a polynomial test can cover arbitrarily large lists. The
+example in Section~\ref{applications} follows one row from the
+count to a bound on the expected distance.
+
+\para{The rank bounds}
+The three uses of this calculation are to bound a gap from
+the waits (Appendix~\ref{pairs}), to bound a sum of gaps using
+the masses (Appendix~\ref{spans}), and to bound the time until
+a first successor or a neighboring point appears, whichever
+comes first (Appendix~\ref{shorten}).
+
+Write \(D=\max_i|h_i-i|\) and \(W_*=\max_i w_i\).
+All three passes use the same initial ideal. Only the third uses
+the stronger span bounds with an outside incomparable point.
+\begin{center}\small
+\begin{tabular}{@{}p{.31\linewidth}p{.63\linewidth}@{}}\toprule
+Read in this order & Conclusion available at that stage\\\midrule
+Appendix~\ref{pairs} & The majority order agrees with mean order.
+The gap estimates hold with the indicated truncations.\\[3pt]
+Appendix~\ref{ideal} & The initial bounds are \(D<20\), \(W_*<250\).
+One affine inequality bounds a positive contribution.\\[3pt]
+Sections~\ref{slotsec} and~\ref{threesec}, then Appendix~\ref{shorten}
+& We have the unconditional three-gap estimate and the bounds
+on the wait up to the first successor.\\[3pt]
+Appendix~\ref{rec}, passes 1 and 2 & The first pass gives
+\(D\le1.970,\ W_*<27\). The second gives \(D\le1.487\).\\[3pt]
+Section~\ref{outs} & We have \(a_i>1/28\), \(W_*<22\) and
+the stronger bounds on spans with an outside point.\\[3pt]
+Appendix~\ref{rec}, pass 3 & We obtain \(D\le1.356\) and
+\(W_*<20.25\), completing Proposition~\ref{rankprop}.\\\bottomrule
+\end{tabular}
+\end{center}
+
+\para{Return to the prefix argument}
+For the singleton test in Section~\ref{one}, the only forward use
+of Section~\ref{delay} is the general estimate \eqref{cap}, with
+\(B=k=0\). Its proof uses the rank bounds and the local comparison
+above. In particular, it does not use the result of the singleton
+test. Appendix~\ref{reproduce} locates each finite check in the
+companion program.
+\appendix
+\clearpage
+\section{From comparison probabilities to gaps}\label{pairs}
+In Appendices~\ref{pairs}--\ref{rec} our sole hypothesis on the
+finite poset is \(\delta(P)\le q\). We first justify the labeling
+by mean rank and derive lower bounds on the gaps between means.
+\subsection{Order by means and bounds on the tails}\label{gapstart}
+Orient an incomparable pair \(x,y\) so that
+\(p=\PP(V<0)\le q\), where \(V=f(y)-f(x)\). Put
+\[
+ b_j=\PP(V=j),\quad \ell=p/b_1,\quad r=1+1/\ell,\quad d=\E V.
+\]
+Adjacent exchange gives \(b_{-1}=b_1>0\), so \(\ell\ge1\).
+Use the random times of \eqref{cone}. To form the distribution
+function \(F(t)=\PP(Z_y-Z_x\le t)\), multiply that density by
+the indicator of the half-space \(Z_y-Z_x\le t\) and integrate
+over the times and ceiling. The integrand is log-concave jointly
+in \(t\) and the coordinates, so Prékopa's theorem makes \(F\)
+log-concave. Given \(V=k\ne0\) the signed time difference is a
+sum of \(|k|\) exponential spacings with sign \(\operatorname{sgn} k\).
+The mixtures of gamma densities on the two half-lines give \(F(0)=p,\ F'(0)=b_1\) and
+\(F''(0+)=b_2-b_1\). The tangent bound gives
+\(F(t)\le p\exp(t/\ell)\) and the second derivative gives
+\(b_2\le b_1r\). Comparison with \(\ell(\log(1/p)-E)\) for a
+mean-one exponential \(E\) gives \(d\ge\ell(\log(1/p)-1)>0\)
+because \(q<1/e\). This proves agreement with mean order. Integrating
+on the negative half-line gives \(\E(-V)_+\le p\ell\).
+
+On each side of zero, successive atom ratios on the support
+are nonincreasing by Kahn--Saks as stated in
+Section~\ref{foundations}. Thus, for \(j\ge1,\ k\ge0\),
+\begin{equation}\label{tails}
+ b_j\le(p/\ell)r^{j-1},\qquad
+ \PP(V\le k)\le pr^k,\qquad \E(k-V)_+\le p\ell r^k .
+\end{equation}
+The last two follow by summing in turn. A log-concave sequence with interval support has
+nonincreasing ratios of tail to first term, by summing products of
+successive ratios. Therefore
+\begin{equation}\label{neg}
+ \PP(V\le-j)\le\ell b_{-j},\qquad
+ \PP(V\le-j)\le p(1-1/\ell)^{j-1}.
+\end{equation}
+
+By erasing either endpoint \(i\), each signed distance uses at most
+one slot and has mass at most \(a_i\). Sum \(m\) positive tails
+after \(j\) and use \eqref{tails} on the negative part to obtain
+\begin{equation}\label{dist}
+ d\ge j+m-q(\ell+m)r^j-\binom m2 a_i\qquad(j,m\ge0).
+\end{equation}
+Also \(b_2\le b_1+b_3\). Indeed in a distance-two list we can
+interchange the middle point with at least one endpoint. Conversely
+an adjacent pair can give at most two such outward moves. Whenever
+both moves are legal, performing both gives a distinct distance-three
+list. Thus \(b_2\le(1-p)/2\), and summing the first three positive
+tails yields
+\[
+ d\ge \mathcal D_0=2.5-q(\ell+2.5+2/\ell).
+\]
+Put \(\mathcal D_j=j-q\ell r^j\) for \(j\ge1\). We claim
+\begin{equation}\label{base}
+ d\ge\max\{.66465,\ \alpha+\beta\ell\},\qquad
+ \alpha=.4988,\quad\beta=.0975 .
+\end{equation}
+The concave arcs \(\mathcal D_j,\mathcal D_{j+1}\) meet at
+\(\ell_j=(q^{-1/j}-1)^{-1}\), at value \(j-\ell_j\). For real
+\(j>0\), differentiation and \(2\sinh(t/2)\ge t\) give
+\(\ell'_j\le1/\log(1/q)<1/(1+\beta)\).
+Hence it suffices to check \(2-(1+\beta)\ell_2\ge\alpha\) and
+\(\mathcal D_2(1)\ge\alpha+\beta\). On \([1,2]\) use \(\mathcal D_0\) at the two
+endpoints for the constant, and thereafter the affine bound.
+
+\subsection{One test for insertion inequalities}\label{prices}
+
+We will need lower bounds on \(d\) in terms of the two waits,
+upper bounds on the contribution of a point to a displacement,
+and estimates on short blocks of labels. There is a common way
+to obtain them. Erase one or both points, fix the remaining list,
+and check a linear inequality summed over all ways to put the
+points back. The check will cover intervals of every integer length.
+
+\para{The quantities to be compared}
+Write \(L_i=f(i)-T_i\) for the wait itself. Besides \(L_i\)
+and \(\min(L_i,k)\) we use the loss
+\(\mathcal L=(f(y)-S_x)_+\), the number of positions by which
+\(y\) follows the first successor of \(x\), if positive.
+The function \(P_i\) below is a linear combination of the identity
+and the functions \(t\mapsto\min(t,k)\). For a function \(\Phi\)
+of the signed distance, our test proves inequalities of the form
+\begin{equation}\label{price}
+ \E\big[\Phi(V)+\sigma\mathcal L\big]+c_x a_x+c_y a_y
+ \ \ge\ U+\E\big[P_x(L_x)+P_y(L_y)\big].
+\end{equation}
+All coefficients in a test are fixed rationals. We explain first
+how to prove \eqref{price} and then how to use it.
+
+\para{Two insertions}
+Let \(x,y\) be incomparable. After erasing them, translate the slot
+numbers so that their admissible slots are the integers of
+\([0,m)\) and \([s,s+n)\). Write \(o\) for the number of common
+slots. Each pair of slots \(u,v\) gives one placement, except that
+a tie gives both orders. All \(T=mn+o\) placements are equiprobable.
+
+For \(z=v-u\) the distance is \(z+1\) if \(z>0\), \(z-1\) if
+\(z<0\), and either \(1\) or \(-1\) at a tie. Include both values
+at zero by putting
+\[
+ F(z)=\ind_{\{z\ge0\}}\big(\Phi(z+1)-U\big)
+      +\ind_{\{z\le0\}}\big(\Phi(z-1)-U\big).
+\]
+Only active terms are evaluated. The other contributions to the
+sum over placements have the following simple forms.
+\begin{itemize}
+\item For each fixed slot of \(y\), there is one earliest position
+of \(x\). By \eqref{insert} the two mass terms thus contribute
+\(c_x n+c_y m\).
+\item With \(v\) fixed, the waits of \(x\) are \(1,\ldots,m\),
+with one further value \(m+1\) if \(v\) is a common slot. Thus
+the sum for \(x\) is \(C_x=n\sum_{j=1}^{m}P_x(j)+oP_x(m+1)\).
+Interchange \(m,n\) and use \(P_y\) for \(C_y\).
+\item For every \(v\) beyond the first successor of \(x\), all
+\(m\) choices for \(x\) give loss \(v-m+1\). Earlier slots give
+zero. The total loss is \(m\sum_{v=s}^{s+n-1}(v-m+1)_+\).
+\end{itemize}
+It suffices to prove nonnegativity of
+\begin{equation}\label{rectangle}
+ \sum_{u=0}^{m-1}\sum_{v=s}^{s+n-1} F(v-u)
+ +c_x n+c_y m+\sigma m\sum_{v=s}^{s+n-1}(v-m+1)_+-C_x-C_y .
+\end{equation}
+Averaging the conditional inequality proves \eqref{price}.
+
+\para{Example}
+Take \(m=2,n=3,s=1\). The only tie is at slot 1. The first row
+of distances is \(2,3,4\). The second is \(\{-1,1\},2,3\).
+The total wait of \(x\) is \(3(1+2)+3=12\). The loss is
+\(2(0+1+2)=6\). These are sums over seven placements, so dividing
+by seven gives the conditional means.
+
+\para{Comparable endpoints}
+When \(x\prec y\), the endpoints satisfy \(s\ge0,\ s+n\ge m\)
+because every predecessor of \(x\) precedes \(y\) and every
+successor of \(y\) follows \(x\). Keep only \(u\le v\), with
+distance \(v-u+1\). The mass counts are unchanged, since each
+slot of either point still admits the other point. In this case
+we use only the distance and mass terms.
+
+\para{One point and one interval}
+For a single wait erase just the point being charged. The values
+\(z=V-\ind_{\{V>0\}}\) run once through an integer interval
+\([s,s+n)\), in one direction or the other, and the waits run
+through \(1,\ldots,n\). Here all the rows follow from one
+inequality for a convex function.
+
+Take \(0\le a\le1,\ \theta\ge0\), and let \(X,Y\) be independent
+uniform random variables on \([-1/2,1/2]\). Define
+\[
+ g(t)=at+(-t)_+,\quad H(t)=\E(t+X+Y)_+
+      =t_++\tfrac16(1-|t|)_+^3 .
+\]
+The formula follows by integrating the triangular density
+\((1-|v|)_+\). Put \(M=a(1-a)\), \(U=a\theta+a(1+a)/2\) and
+\[
+ \Phi(V)=aV+(-V)_++(a+\theta)\ind_{\{V<0\}}
+           +\sum_{i\ge1}H(\theta+1-i)\ind_{\{V=i\}} .
+\]
+Only finitely many coefficients are nonzero. We claim
+\begin{equation}\label{smooth}
+ \sum_{z=s}^{s+n-1}\big[\Phi(z+\ind_{\{z\ge0\}})-U\big]
+       \ \ge\ Mn(n+1)/2 .
+\end{equation}
+By symmetry and substitution the summand is
+\(M/2+\E g(z-\theta+X+Y)\). For \(z<0\) use
+\(H(\theta-z)=\theta-z\). Convexity allows us to drop \(Y\)
+for a lower bound. The remaining \(n\) unit intervals fit
+together, so their integrals sum to the integral of \(g\)
+over an interval of length \(n\). Its minimum occurs on
+\([-an,(1-a)n]\), where the two endpoint values agree.
+The integral there is \(Mn^2/2\), proving \eqref{smooth}.
+
+For instance, the first row has \(a=.532\), \(\theta=.1\).
+The two nonzero premiums are \(H(.1)=.2215\) and
+\(H(-.9)=1/6000\). The companion checks these coefficient
+formulas exactly for all \(358\) one-point rows. This
+argument handles every interval length simultaneously.
+\subsection{Covering every pair of slot intervals}\label{cubic}
+
+\begin{lemma}[Polynomial reduction]\label{piece}
+Suppose \(F\) is affine on each of the two tails \(z\ge k\) and
+\(z\le-k\), where \(k\) also bounds all the caps in the waits.
+Order the four endpoints \(0,m,s,s+n\). For each of the three
+successive gaps, fix a value in \(0,\ldots,k-1\) or write the gap
+as \(k+t\), \(t\) a free nonnegative integer. On each resulting
+region \eqref{rectangle} is a polynomial of total degree at most
+three in the free variables.
+\end{lemma}
+\begin{proof}
+Choose a second sum \(H\) of \(F\), so that
+\(H(z+1)-2H(z)+H(z-1)=F(z)\). The double sum telescopes to
+\[
+ H(s+n)-H(s+n-m)-H(s)+H(s-m).
+\]
+On either tail \(H\) agrees with a cubic or a lower degree
+polynomial. Each argument is a signed sum of consecutive gaps.
+If it involves a free gap its magnitude is at least \(k\) and
+its sign is fixed. Otherwise the argument itself is fixed. The overlap \(o\)
+is linear for a fixed endpoint order. Each sum of capped waits
+is fixed or a polynomial of degree at most two, and the loss
+uses a difference of triangular numbers multiplied by \(m\).
+\end{proof}
+
+\para{Checking a polynomial}
+There are six possible orders of the two pairs of endpoints,
+allowing ties in each order. Thus at most \(6(k+1)^3\) initial
+regions suffice. The checker can stop splitting a gap earlier if
+all sums involving it have reached their polynomial ranges. Indeed,
+if \(F\) is affine from \(r+1\) on one side, its second sum is
+cubic there from \(r\), by the recurrence. Previously fixed gaps
+contribute to this threshold. Use the binomial basis as in
+Lemma~\ref{poly}. In three variables
+of total degree at most three there are just 20 coefficients,
+including the constant. They are the forward differences at zero.
+If they are nonnegative, the whole region passes. Otherwise use
+either of two subdivisions and check both children.
+\begin{enumerate}
+\item Split one variable into \(t=0\) and \(t=1+u\).
+\item Compare two variables. Substitute \((u+v,v)\) and \((u,u+v)\)
+for the pair. This covers both possible orders, including equality.
+\end{enumerate}
+For example, \(x^2-2xy+y^2\) has a negative mixed coefficient.
+The second subdivision gives \(u^2\) and \(v^2\). Both operations
+preserve the degree bound. If the checker reaches a resource limit
+it fails. Success requires a proof on every region.
+
+\subsection{Using the insertion tests}\label{applications}
+The bounds on \(V\) in Section~\ref{gapstart} hold before we fix
+the remaining list. A particular pair of slot intervals may even
+force \(V<0\). How can the insertion test use the information
+that such reversals are rare?
+
+Start with \(A V\), whose mean is the quantity \(A d\) we want.
+Add terms that help the conditional inequality on difficult
+intervals and whose \emph{unconditional} means have known upper
+bounds. For instance, \(C\ind_{\{V<0\}}\) adds \(C\) on each
+reversal and costs at most \(qC\) after averaging. One row of
+the numerical data specifies the coefficients in \eqref{price}
+and the choice of these terms. For \(l\le\ell\le r_0\) we use
+\[
+ \begin{aligned}
+ \Phi(V)={}& A V+\eta(-V)_++C\ind_{\{V<0\}}
+       +\sum_{j\ge1}B_j\ind_{\{V=j\}}+\tau(-V-48)_+\\
+ &+\sum_{j\ge2}H_j\big(\ind_{\{V\le-j\}}-r_0\ind_{\{V=-j\}}\big).
+ \end{aligned}
+\]
+The parameters \(A,\eta,C,B_j,\tau,H_j\) are nonnegative
+and the sums are finite. By \eqref{neg} the last sum has nonpositive mean.
+Summing the geometric tail in \eqref{neg} from 49 bounds the
+extra negative part by \(q\ell(1-1/\ell)^{48}\). Put
+\(\mathcal U=\E V_+-\E\mathcal L\), so
+\(\E\mathcal L=\E(-V)_+-(\mathcal U-d)\).
+Substitution of \eqref{tails} in \eqref{price} gives
+\begin{equation}\label{rule}
+ \begin{aligned}
+ A d-\sigma(\mathcal U-d)+c_x a_x+c_y a_y
+ &\ge K(\ell)+\E[P_x(L_x)+P_y(L_y)],\\
+ K(z)&=U-q\left[C+(\eta+\sigma)z+
+      \tau z(1-1/z)^{48}+\sum_{j\ge1}B_j(1+1/z)^{j-1}/z\right].
+ \end{aligned}
+\end{equation}
+We use \(\sigma\ge0\). The function \(K\) is concave on \(z\ge1\).
+Indeed the last sum expands in nonnegative inverse powers and
+\(z(1-1/z)^{48}\) is convex by differentiation. It therefore
+suffices to test both endpoints for a lower bound on \(K\).
+
+\para{Example with two masses}
+Take the first row used to prove \eqref{masswait}. It has
+\(U=2.949999,\ c_x=c_y=.6\), no loss or wait terms, and
+\[
+ \Phi(V)=V+1.05(-V)_++2.8\,\ind_{\{V<0\}}+
+                  1.5\,\ind_{\{V=1\}}.
+\]
+One infinite family can be checked by hand. Suppose the slot
+intervals coincide, so \(s=0,\ n=m\). By symmetry the sum of
+\(V\) vanishes. There are \(m(m+1)/2\) negative distances and
+\(m\) placements with \(V=1\). The sum of \((-V)_+\) is
+\(\sum_{j=1}^m j(m+1-j)=m(m+1)(m+2)/6\). Thus \eqref{rectangle}
+divided by \(m\) is
+\[
+ \begin{aligned}
+ &.175(m+1)(m+2)+(1.4-2.949999)(m+1)+1.5+1.2\\
+ &\hspace{12mm}=.175(m-3)^2+.025(m-3)+10^{-6}(m+1).
+ \end{aligned}
+\]
+For \(m=1,2\) this is positive by substitution. For \(m=3+t\)
+all coefficients in \(t\) are positive. This is the first
+subdivision of Section~\ref{cubic} applied twice, starting at
+\(m=1\).
+
+The companion checks this row for all pairs of intervals. By
+\eqref{rule}, for \(1\le\ell\le1.607\),
+\[
+ d+.6(a_x+a_y)\ge2.949999-q(2.8+1.05\ell+1.5/\ell)\ge1.1375 .
+\]
+Appendix~\ref{spans} uses six more rows for the rest of the range.
+
+\subsection{From insertion tests to bounds on waits}\label{usewait}
+To prove the affine bounds of Proposition~\ref{rankprop}, use
+\eqref{rule} with no mass or loss terms. Each row gives
+\(A d\ge M Z+K(\ell)\), for \(A,M>0\). To take \(Z=\max(w_x,w_y)\),
+erase the point with larger mean wait. For \(Z=w_x+w_y\), erase both
+points and take \(P_x(t)=P_y(t)=Mt\).
+
+For a target \(d\ge C_0+B_0 Z\) starting
+at \(Z\ge m_0\), check \(M\ge A B_0\). At each endpoint \(z\)
+of the row interval check the same one of
+\[
+ K(z)+(M-A B_0)m_0\ge A C_0,\qquad
+ B_0K(z)+(M-A B_0)\mathcal D_j(z)\ge M C_0 .
+\]
+The first uses \(Z\ge m_0\). For the second multiply the row
+by \(B_0\) and add \(M-A B_0\) times \(d\ge\mathcal D_j\).
+Dividing by \(M\) gives the target. Concavity extends either test
+across the interval.
+
+
+The companion covers \([1,42]\) separately for each target. For the
+nine single-wait intercepts in order of increasing threshold it uses
+\(25,29,33,38,41,43,48,57,44\) intervals, respectively. For the
+joint intercept \(.3889\) starting at sum 2 it uses 33 intervals.
+
+\para{Large waits}
+For the first steps of the recurrence we also need a bound
+valid without truncation. We show \(d\ge.09v\) for \(v=\max(w_x,w_y)\)
+at every \(\ell\). In \eqref{cone} put \(Z=Z_y-Z_x\) and
+\(\theta=.91\). Given all other times, including the ceiling,
+vary the endpoint of larger wait. Then \(Z\) is uniform on an
+interval of random length \(J\), with \(\E J=2v\) by \eqref{insert}
+and the time representation. On an interval of length \(J\),
+the mean of \(\theta t+(-t)_+\) is at least
+\(\theta(1-\theta)J/2\), by minimizing over translations.
+Apply this to \(t=Z-\ell\). Integrating the tangent bound
+\(F(t)\le p e^{t/\ell}\) from Section~\ref{gapstart} gives
+\[
+ \theta(1-\theta)v\le\theta(d-\ell)+\E(\ell-Z)_+
+ \le\theta(d-\ell)+q e\ell .
+\]
+Since \(qe<\theta\), the claim follows. For \(\ell>42\),
+\eqref{base} also gives \(d\ge4.5938\). Until the waits are
+known to be at most \(27\), truncate the affine wait bounds at
+\(4.5938\). Comparable gaps are at least \(v\), which suffices
+for the same conclusions.
+
+\section{Displacement from one initial ideal}\label{ideal}
+Let \(D=\max_i|h_i-i|\) and \(W_*=\max_i w_i\).
+At each point the smaller incident gap is at most \(1+D\).
+For nonnegative displacement use the next gap, and for negative
+displacement use the previous one. Include artificial floor and
+ceiling labels with zero displacement and wait one. In particular
+\(.09 W_*-1\le D\).
+
+If \(D>0\), pass to the dual if needed so \(m-h_m=D\). Prepend
+a chain of 1000 points to put all indices used below in range.
+This shifts old ranks and labels equally, and leaves waits and
+displacements unchanged. Put
+\[
+ t_j=h_m-h_{m-j},\qquad u_j=w_{m-j},\qquad
+ j-2D\le t_j\le j\quad(0\le j<m).
+\]
+The case \(D=0\) needs no displacement calculation. All local
+consequences of a proved upper bound on \(D\) also hold in that case.
+
+\subsection{One initial ideal}
+Let \(I=[m]\). For any ideal \(J\), write \(p_J(a)\) for the probability
+that \(a\) comes last in a uniform extension of \(J\), with value zero
+if \(a\notin J\). Let \(J_k\) be the first \(k\) points in a random
+extension of \(P\). For \(0\le j<m\), set \(a=m-j\) and put
+\[
+ \lambda_j=p_I(a),\qquad
+ \Gamma_j=\sum_{k=1}^{|P|}\E\min\{\lambda_j,p_{J_k}(a)\},
+ \qquad F_j=\Gamma_j-\lambda_j(t_j+\tau).
+\]
+Here \(\tau\) is a common shift. We will use \(\tau=.55\).
+
+\begin{lemma}\label{weighted}
+For every \(\tau\) we have
+\[
+ D\le\tau-1+\sum_{j=0}^{m-1}F_j,\qquad
+ \Gamma_j\le\min(1,\lambda_j u_j).
+\]
+\end{lemma}
+\begin{proof}
+For any ideal \(J\), put \(H=I\cap J\). For \(a\in I\),
+\[
+ \ind_{\{a\in J\}}p_I(a)+p_J(a)
+ \le p_H(a)+\min\{p_I(a),p_J(a)\}.
+\]
+Indeed both sides vanish off \(H\). On \(H\), deleting the complementary
+filter from either ideal can only increase the last probability of
+\(a\), by duality and Section~\ref{ranks}. Thus \(p_H(a)\) dominates
+the larger of the two probabilities.
+
+Take \(J=J_k\) and sum over \(a\in I\) and \(k\), taking expectations.
+The intersection terms sum to at most \(|P|\), even if some
+intersections are empty. Given \(J_k\), its internal order is uniform,
+so \(\E p_{J_k}(a)=\PP(f(a)=k)\). Since
+\(\sum_k\PP(a\in J_k)=|P|+1-h_a\), we obtain
+\[
+ m+1-\sum_{a\in I}p_I(a)h_a\le\sum_j\Gamma_j.
+\]
+Use \(h_{m-j}=m-D-t_j\) and \(\sum_j\lambda_j=1\).
+Finally a nonzero summand in \(\Gamma_j\) requires \(f(a)\le k<S_a\).
+There are \(S_a-f(a)\) such indices, proving the wait bound.
+\end{proof}
+
+\para{An initial finite range}
+With \(\tau=0\), maximizing the two elementary bounds over
+\(\lambda_j\) gives, for \(j\ge1\),
+\[
+ F_j\le(1-t_j/u_j)_+\le \frac{u_j}{4t_j}
+          \le\frac{t_j-t_{j-1}}{.36t_j}.
+\]
+The middle step follows from \((u_j-2t_j)^2\ge0\).
+Use 1 for \(j=0,1\) and stop before \(t_j\ge W_*\).
+Split the remaining intervals \((t_{j-1},t_j]\) at the points
+\(b_0=.66,\ b_{i+1}=\lfloor5b_i/4\rfloor_6\) up to
+\(b_{26}=218.375335\), then \(b_{27}=250\). Here the floor rounds
+down to millionths. Each part of length \(s\) in a band starting at
+\(b\) costs at most \(s/(.36b)\). Since \(t_1>.66\) and each of
+the 27 bands has length at most \(b/4\), Lemma~\ref{weighted} gives
+\[
+ .09W_*-1\le D\le 1+\frac{27}{4(.36)}+\frac{(W_*-250)_+}{90}.
+\]
+At \(250\) the left side is \(21.5>19.75\) and it grows faster
+thereafter. Hence \(W_*<250,\ D<20\).
+
+\subsection{One affine bound}
+Suppose \(j\ge1\) and \(F_j>0\), with \(\tau=.55\).
+Then \(a=m-j\) is maximal in \(I\), so \(a\) and \(b=a+1\)
+are incomparable. Write \(V=f(b)-f(a)\), \(d=t_j-t_{j-1}\)
+and abbreviate \(\Gamma_j,\lambda_j\) by \(\Gamma,\lambda\).
+For every integer \(k\ge0\),
+\begin{equation}\label{shift}
+ \Gamma\le\PP(V\le k)+\lambda\E(V-k)_+
+          \le qr^k+\lambda(d-k+q\ell r^k).
+\end{equation}
+Indeed, conditioning on the initial ideal and the remaining order gives
+\[
+ \PP(V>k)=\sum_i\E[\ind_{\{f(b)>i+k\}}p_{J_i}(a)].
+\]
+Replacing \(p_{J_i}(a)\) by \(\lambda\ind_{\{a\in J_i\}}\) gives
+\(\lambda\E(V-k)_+\). The decrease is at most \(1-\Gamma\).
+For the second inequality use \eqref{tails}.
+
+Set \(c=.621,\ h=.225\). We claim that
+\begin{equation}\label{forward}
+ \Gamma\le c+\lambda(d-h).
+\end{equation}
+Choose \(k\) on the two integers bracketing \(c\ell+h\), with
+this mean. By averaging \eqref{shift}, it suffices to prove
+\(q\E r^k\le c\).
+
+Put \(n=\lfloor c\ell+h\rfloor,\ x=1/\ell\), and
+\(y=1+c-(n-h)x\). Then \(\E r^k=(1+x)^n y\) and \(y\ge1\).
+For \(n=0\) use \(x\le1\) and \(q(1+c+h)<c\).
+Otherwise put \(z=(1-h/n)(1+x)\). The sum \(nz+y=n+1+c-h\)
+is independent of \(x\). By the arithmetic-geometric mean inequality,
+\[
+ q\E r^k=q(1-h/n)^{-n}z^n y
+ \le q\left(1-\frac hn\right)^{-n}
+       \left(1+\frac{c-h}{n+1}\right)^{n+1}.
+\]
+We already have \(d\le1+2D\le41\). By \eqref{base},
+\(\ell\le(41-.4988)/.0975\), so \(n\le258\).
+For \(1\le n\le258\), the last bound is at most \(c\) by the
+integer comparisons below. The companion checks each one.
+\[
+ 3337\,n^n(1000(n+1)+396)^{n+1}
+ \le6210000\,(n+1)^{n+1}(1000n-225)^n .
+\]
+
+\section{Insertion inequalities and short spans}\label{spans}
+This appendix gives two kinds of input to the final recurrence.
+The three-gap bound uses no lower bound on the individual masses.
+The stronger estimates with an outside incomparable point are used
+only after the second pass of Appendix~\ref{rec}.
+
+\subsection{Two incomparable points}\label{slotsec}
+Write \(W=w_x+w_y\). The following two estimates use a bound
+on the sum of the masses in an antichain.
+
+Give each cover edge the probability of its endpoints occurring
+consecutively, including an extra bottom and top. By \eqref{insert}
+incoming and outgoing totals at \(i\) both equal \(a_i\).
+Decomposing this unit flow into chains gives
+\begin{equation}\label{mass}
+ \sum_{i\in A'}a_i\le1\qquad(A'\text{ an antichain}).
+\end{equation}
+In particular \(W\ge 1+(1/a_x+1/a_y)/2\ge3\) by \eqref{insert}.
+
+Two small tables give
+\begin{equation}\label{masswait}
+ d+.6(a_x+a_y)\ge1.1375,\qquad d+.5W\ge2.2973 .
+\end{equation}
+For the first use seven rows on \([1,7]\), beginning with the
+example in Section~\ref{applications}. For the second use three
+rows on \([1,4]\) with \(P_x(t)=P_y(t)=-t/2\). A row may include an extra
+term \(c(a_x+a_y)\), \(c\ge0\), on the left of either inequality.
+Subtract \(c\) from the lower bound to remove this term by
+\eqref{mass}. Beyond the indicated intervals use \eqref{base}
+and \(W\ge3\).
+
+\subsection{Three consecutive gaps}\label{threesec}
+From \eqref{dist} the three choices \(m=2,3,4\), with suitable
+\(j\) on the intervals checked in \code{check\_pairbounds}, give
+for either endpoint mass \(a_i\)
+\begin{equation}\label{smallmass}
+ d+a_i\ge.99560,\quad d+3a_i\ge1.4006,\quad d+6a_i\ge1.7921 .
+\end{equation}
+For each row use both endpoints by concavity and continue beyond
+the table by \eqref{base}.
+
+Consider four successive points, denoted locally by \(1,2,3,4\),
+with gaps \(g_1,g_2,g_3\) and total \(G\). If an adjacent pair
+is comparable, \(G\ge1+2(.66465)\). Otherwise, if both triples
+are antichains, sum the first bound of \eqref{masswait} and use
+\eqref{mass} twice to get \(G\ge3(1.1375)-1.2=2.2125\).
+If \(1\prec3\) and \(2\prec4\), each pair of endpoint waits is
+bounded above by the corresponding two-gap span. Sum the second
+bound of \eqref{masswait} on gaps 1 and 3 to get \(G\ge2.2973\).
+In the mixed case use duality so the first triple is an antichain
+and \(2\prec4\). Then
+\[
+ g_1+a_1\ge.99560,\quad (g_2+g_3)/2+a_3\ge.99560,\quad
+ (g_2+g_3)/2+a_2\ge w_2/2+a_2\ge1.25 .
+\]
+The last step uses \eqref{insert}. Summing and using \eqref{mass}
+proves \(G\ge2(.99560)+.25\). Concatenation now gives the general
+lower bound on a span of \(j\) gaps
+\begin{equation}\label{three}
+ .7375j-.07285(j\bmod3).
+\end{equation}
+
+\subsection{Stronger bounds after proving \texorpdfstring{\(D\le1.49\)}{D at most 1.49}}\label{outs}
+In this subsection assume \(D\le1.49\), a conclusion of the second
+pass in Appendix~\ref{rec}. The intercept \(.4773\) from wait 19
+onward gives \(W_*<22\). If \(a_i\le1/28\) then
+\(w_i\ge14.5\), so the smaller incident gap, at most \(2.49\),
+is incomparable. But \eqref{dist} gives at least \(2.50\) on
+each of these intervals, starting at 1. Beyond 22 use \eqref{base}.
+\begin{center}\small
+\begin{tabular}{@{}crrrrrrrr@{}}\toprule
+Right endpoint&12.08929&15.37586&16.14866&16.70153&17.48379&18.32897&21.07743&22\\
+\(j\)&0&7&9&10&11&12&14&23\\
+\(m\)&19&14&12&12&11&10&9&0\\\bottomrule
+\end{tabular}
+\end{center}
+Thus \(a_i>1/28\) everywhere. For a block with a common outside
+incomparable point use \(27/28<.964286\) in \eqref{mass}, by
+adding the outside point to the antichain. With two such points
+incomparable to one another use \(26/28<.928572\), or
+\(25/28<.892858\) if one has mass at least \(1/14\).
+
+
+\para{One unequal pair of coefficients}
+For adjacent incomparable endpoints with masses \(a,b\) in either
+order we use
+\[
+ d+1.2a+.6b\ge1.2998 .
+\]
+Apply \eqref{rule} with \(A=1,\ \sigma=\tau=0,\ P_x=P_y=0\).
+For each order of the masses, eleven intervals cover \([1,8.121]\).
+The companion checks \(K\ge1.2998\) at their endpoints. Thereafter
+use \eqref{base} and \(a,b>1/28\).
+
+\para{Comparable endpoints}
+If the endpoints are comparable, use \(d+c(a+b)\ge R_c\) with
+\[
+\begin{array}{c|rrrr}
+ c&1&1.5&2.5&3.5\\ \hline
+ R_c&2.666666&3.166666&4&4.666666 .
+\end{array}
+\]
+Use the comparable variant of Section~\ref{prices} with
+\(\Phi(V)=V,\ c_x=c_y=c,\ U=R_c\) and all other terms zero.
+Lemma~\ref{piece} applies with \(F(z)=\ind_{\{z\ge0\}}(z+1-R_c)\).
+
+\para{A three-point row}
+For consecutive increments \(V,W'\) with incomparable neighbors
+and comparable extremes, write \(b\) for the middle mass. Then
+\[
+ \E(V+W')+6.9b\ge3.1487.
+\]
+For \(b\ge.2637\) use the two basic gap bounds. Otherwise
+\(V+W'\ge1\) gives \((-V-3)_+\le(W'-4)_+\) and its reverse.
+Cancel these tails and apply \eqref{neg}. The contribution for
+\(V\), with \(z=1/\ell\), is at least
+\[
+ \phi(V)=\sum_{j=0}^3\PP(V>j)-q\ell(1-(1-z)^3).
+\]
+Use \(4(1-q)-\min(6b,3qz+3b)\) for the sum, by the atom bound
+and \(b_1\le qz\). Thus
+\[
+ \phi(V)+3.45b\ge4-7q-qz^2+.45b+3(qz-b)_+
+ \ge4-7q-b^2/q+.45b\ge1.57435 .
+\]
+Minimize first at \(z=b/q\), then at an endpoint in \(b\).
+Add the same bound for \(W'\).
+
+
+\para{A certificate for all three mass bounds}
+Let \(p=0,1,2\) in the three cases above, so each antichain in
+the block has mass at most \(M_p=.964286-.035714p\). We prove by
+induction that \(n\) consecutive gaps, \(0\le n\le9\), span at least
+\(b(n)+pe_n\), where \(e_0=e_1=0\) and
+\[
+ (e_2,\ldots,e_9)=(.035,.042,.064,.092,.109,.137,.147,.163).
+\]
+The assertion is immediate for \(n=0,1\). If there is a comparable
+adjacent gap, count it as 1 or count it together with either neighbor
+as 2. Indeed, for an incomparable neighbor the two gaps contribute
+at least \(2-a\) and \(.99560-b\), with \(a\) the shared mass
+and \(b\) the other mass of the neighboring pair. Their sum is at
+least \(2.99560-M_p>2\). Two comparable gaps give 2 directly.
+At each position one of these choices, with the shorter bounds on
+either side, suffices, as checked by \code{check\_strong}.
+
+Suppose now that all neighbors are incomparable. A binary tree asks
+whether selected pairs two or three steps apart are comparable.
+At a leaf use only comparisons already decided. An antichain row
+requires every pair in it to be known incomparable. Comparable
+endpoints bound both endpoint waits by the span. We also use the
+gap rows, the bounds for shorter blocks and, by summing the wait
+tails with atom cap \(a_i\) in \eqref{insert},
+\[
+ w_i+\tbinom{k+1}{2}a_i\ge k+1\qquad(1\le k\le4).
+\]
+For example, take two gaps with comparable extremes and masses
+\(a,b,c\) in order. Add the two inequalities \(g_i+b\ge.99560\)
+to \(g_1+g_2+a+c\ge2.666666\), and use
+\(a+b,b+c\le M_p\). This gives
+\[
+ g_1+g_2\ge 2.328933-M_p=1.364647+.035714p .
+\]
+Every leaf gives such a nonnegative combination. The companion
+checks exact cancellation of all masses and waits and coefficient
+one on every gap after division by the common denominator. The right
+side is affine in \(p\), so comparison at 0 and 2 suffices.
+\begin{center}\small
+\begin{tabular}{@{}crrrrrrrr@{}}\toprule
+Gaps&2&3&4&5&6&7&8&9\\
+Leaves&2&4&6&14&18&27&24&37\\\bottomrule
+\end{tabular}
+\end{center}
+Concatenating nine-gap blocks and a remainder at \(p=0\) gives
+
+\begin{equation}\label{outside}
+ b(j)\ge.79030j-.216 .
+\end{equation}
+
+\section{Counting only up to the first successor}\label{shorten}
+The elementary upper bound \(\Gamma\le\lambda w_a\) counts
+every rank before the first successor of \(a\). For \(b=a+1\)
+we can often stop earlier, when \(b\) itself appears. Set
+\[
+ V=f(b)-f(a),\qquad \mathcal U=\E\min(V_+,S_a-f(a)),\qquad
+ \mathcal L=(f(b)-S_a)_+ .
+\]
+Split the sum defining \(\Gamma\) according as \(b\in J_k\) or
+not. In the first part use \(p_{J_k}(a)\), which sums in expectation
+to \(p=\PP(V<0)\). In the other use \(\lambda\) only when
+\(f(a)\le k<\min(f(b),S_a)\). Thus
+\begin{equation}\label{short}
+ \Gamma\le p+\lambda\mathcal U,\qquad
+ \mathcal U=\E V_+-\E\mathcal L.
+\end{equation}
+\para{Capped waits} By Section~\ref{foundations} the sequence \(\PP(L_i\ge j)\)
+is log-concave. Its tail sums \(\E(L_i-k)_+\) are log-concave
+as well, by the ratio argument in Appendix~\ref{pairs}.
+Their successive ratios are thus at most the first ratio
+\((w_i-1)/w_i\). Subtracting the resulting bound from \(w_i\) gives
+\begin{equation}\label{capped}
+ \E\min(L_i,k)\ge H_k(w_i),\qquad
+ H_k(w)=w[1-(1-1/w)^k].
+\end{equation}
+Each function \(H_k\) increases weakly, being a sum of powers of
+\(1-1/w\).
+
+Use \(A-1\) on \(V\) in \eqref{rule}, set \(\sigma=\tau=1\),
+\(c_x=c_y=0\), and take
+\[
+ P_a(t)=B\min(t,22),\quad
+ P_b(t)=D'\min(t,22)+E\min(t,2)+G\min(t,5).
+\]
+The following three families give lower bounds \(K(\ell)\ge K_*(\ell)\).
+\begin{center}\small
+\begin{tabular}{@{}rrrrrcrr@{}}\toprule
+\(A-1\)&\(B\)&\(D'\)&\(E\)&\(G\)&\(K_*(\ell)\)&Last \(\ell\)&Rows\\\midrule
+4&0&.26&.47&.20&.70&8.1&26\\
+5&.23&.20&.25&.20&1.43&8.1&26\\
+2.6&0&.14&0&0&\(\min(1.17,1.31-.035\ell)\)&10.5&32\\\bottomrule
+\end{tabular}
+\end{center}
+The intervals start at 1 and abut. Test both endpoints and also
+4 when the third formula changes there. This suffices by concavity
+of \(K\) on each piece after subtracting the affine target.
+Equations~\eqref{rule} and~\eqref{capped} now give
+
+\begin{equation}\label{short2}
+ \mathcal U-d\le (A-1)d-BH_{22}(w_a)-D'H_{22}(w_b)
+                    -EH_2(w_b)-GH_5(w_b)-K_*(\ell) .
+\end{equation}
+An upper bound \(L\ge\ell\) may replace \(\ell\) in \(K_*\) since
+these functions are nonincreasing. Use the first two rows of the
+table for \(L\le8.1\) and the last for \(L\le10\).
+
+\begingroup
+\setlength{\abovedisplayskip}{6pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{6pt plus 2pt minus 2pt}
+\section{A certificate for the displacement}\label{rec}
+Use \(I=[m]\), \(\tau=.55\) and the notation of Appendix~\ref{ideal}.
+Keep zero and every \(j>0\) with \(F_j>0\). Lemma~\ref{weighted} gives
+\begin{equation}\label{kept}
+ D\le\tau-1+F_0+\sum_{\substack{1\le j<m\\F_j>0}}F_j .
+\end{equation}
+For each kept \(j>0\), \(0<F_j\le\lambda_j(u_j-t_j-\tau)\).
+Thus \(u_j>t_j+\tau\) and \(m-j\) is maximal in \(I\). In particular
+\(m-j\) is incomparable with every later label of \(I\).
+
+\subsection{The span before a charge}
+Let \(B_0(n)=.7375n-.07285(n\bmod3)\) as in \eqref{three}.
+In the first two passes set \(B=B_0\). In the last pass put
+\[
+ B(0)=0,\qquad B(n)=\max_{1\le i\le\min(9,n)}\{b(i)+B(n-i)\}.
+\]
+For a kept \(j>0\), the point \(m-j\) lies outside every
+subblock strictly before \(j\). Hence
+\begin{equation}\label{before}
+ t_v-t_r\ge B(v-r)\qquad(0\le r\le v<j).
+\end{equation}
+Let \(g\) be the maximum in \eqref{gaps}, truncating the two affine
+terms at \(4.5938\) and including \(.09\) times the larger wait.
+By Appendix~\ref{pairs} it is a lower bound, nondecreasing in both waits.
+
+\para{A second outside point}
+Suppose \(u\le u_r\) and put \(g_0=g(u,1)\).
+For \(n\ge1\), \(r+n<j\), a lower bound on \(t_{r+n}-t_r\) is
+\[
+ A_n(u)=\max\{B(n),\,g_0+B(n-1)\}.
+\]
+In the last pass include in this maximum, for \(2\le i\le\min(9,n-1)\),
+\begin{equation}\label{secondoutside}
+ \min\{u,\ b(i)+\min(g_0+2e_i,\ \max(g_0,1.1643)+e_i)\}+B(n-i-1).
+\end{equation}
+Here \(e_i\) is the increment of Section~\ref{outs}.
+Indeed, consider the first \(i+1\) gaps. If they span at least \(u\),
+we are done. Otherwise \(m-r-1,\ldots,m-r-i-1\) are all
+incomparable with \(m-r\) by \eqref{insert}. The two outside
+points \(m-r,m-j\) are themselves incomparable. If \(u_r\le7.5\),
+then \(a_{m-r}\ge1/14\), giving \(b(i)+2e_i\) after the first gap.
+If \(u_r>7.5\), we still have \(b(i)+e_i\) and the first gap is
+at least \(.4668+.093(7.5)=1.1643\). In both cases use
+\eqref{before} on the remainder.
+
+\para{Rows and skips}
+At index \(r\), a row \((u,y,s)\) means lower bounds \(u,y\) on
+\(u_r,t_r\) and an upper bound \(s\) on the right of \eqref{kept}
+through \(r\). A row covers another when its lower bounds are
+no larger and its score is no smaller. Kept rows can start a skip
+or take a charge. Rows for arrivals only can take a charge.
+At zero require a kept row covering
+\((u,0,\tau(1-1/v))\) for every wait interval \([u,v]\).
+Indeed \(F_0\le\min(1,\lambda_0v)-\lambda_0\tau\).
+
+Assume \(D\le D_0,\ W_*\le W_0\), and put \(L_k=\max(B_0(k),k-2D_0)\).
+To pass from a kept \(r\) to the next kept \(j\), put \(k=j-1\).
+If \(k=r\) use the row directly. Otherwise require at \(k\) a row covering
+\[
+ (1,\ \max\{L_k,y+A_{k-r}(u)\},\ s).
+\]
+Ignore a proposed lower bound exceeding \(k\) or reaching \(W_0-\tau\). No kept \(j>0\) can have
+\(L_j\ge W_0-\tau\).
+
+\subsection{One test for every charge}
+At \(k=j-1\), raise \(y\) to at least \(B(k)\) by \eqref{before}.
+For \(w\le u_j\le v\) we have \(x\le t_j\le T\), where
+\[
+ x=\max\{L_j,y+g(u,w)\},\qquad
+ T=\min\{j,j+1-g(w,1),v-\tau\}.
+\]
+The second upper bound uses \(t_{j+1}\le j+1\).
+Cover \([1,W_0]\) by wait intervals \([w,v]\). For each, cover
+\([x,T]\cap(-\infty,v-\tau)\) by intervals \([z,z']\) with
+\(z<v-\tau\). On one such rectangle put
+\[
+ R=y+\tau,\quad X=z+\tau,\quad P=v-X,\qquad
+ d'=z'-y,\qquad L=(d'-.4988)/.0975 .
+\]
+
+Since \(d=t_j-t_{j-1}\le d'\), we have \(\ell\le L\) by \eqref{base}.
+For \(C\) take \(qL\) or any applicable upper bound of
+Appendix~\ref{shorten} at \(d',w,u,L\). Then \(\mathcal U-d\le C\),
+using also \eqref{tails}. Combining Lemma~\ref{weighted},
+\eqref{forward} and \eqref{short} with \(d-t_j=-t_{j-1}\) gives
+\begin{equation}\label{fourlines}
+ F_j\le\min\{\lambda P,\ 1-\lambda X,\ .621-\lambda(R+.225),\
+                    q+\lambda(C-R)\},\qquad\lambda=\lambda_j .
+\end{equation}
+
+\para{Cancelling the unknown probability}
+For each rectangle use a kept row at \(j\) with lower bounds at most \(w,z\).
+Let \(U\) be its score minus the incoming score. For any two lines
+\(b+a\lambda,c-d\lambda\) in \eqref{fourlines} with
+\(a,d\ge0,\ a+d>0\), it suffices to check
+\[
+ bd+ca\le U(a+d).
+\]
+Multiply the inequalities by \(d,a\) and add. For instance, the first
+two lines suffice if \(P\le Uv\). A pair from the first three lines
+covers all larger \(t_j\) at this wait interval since the three bounds
+cannot increase. Induction over the kept indices now gives a covering
+row for every history in \eqref{kept}. The largest allowed score bounds
+\(D\), including when zero is the last kept index.
+
+\subsection{The three certificates}
+The companion starts at wait 1 and clips at \(W_0\). In pass 1 the
+step at \(u\) is \(\max(.1,\lfloor u/20\rfloor_6)\), rounding down
+to millionths. Thereafter use step \(.04\). Start at \(x\) with span
+step \(\eta\), clipping at \(T\). Round \(g\) down to millionths.
+For \(C\) round positive terms up and subtracted terms down to
+millionths, grouping terms of the same wait. Scores are in units
+of \(10^{-5}\). Coverage uses exact integer comparisons.
+\begin{center}\small
+\begin{tabular}{@{}rrrrrrr@{}}\toprule
+Pass&\(D_0\)&\(W_0\)&\(\eta\)&Kept rows&All rows&Bound on \(D\)\\\midrule
+1&20&250&.050&1\,241&3\,171&1.970\\
+2&2&27&.004&3\,317&3\,803&1.487\\
+3&1.50&22&.004&3\,234&3\,679&1.356\\\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{proof}[Conclusion of Proposition~\ref{rankprop}]
+Appendix~\ref{ideal} starts pass 1. Since the smaller incident gap
+is at most \(1+D\), pass 1 gives \(W_*<27\) by
+\(.4773+.093(27)>2.97\). Pass 2 gives \(D<1.49\).
+Section~\ref{outs} now applies and supplies \(W_*<22\).
+Pass 3 gives \(D\le1.356<1.36\), hence \(W_*<20.25\)
+by \(.4773+.093(20.25)>2.36\). The truncations are redundant.
+\end{proof}
+
+\clearpage
+
+\endgroup
+\section{Two comparison estimates before rounding}\label{local}
+Both results apply to arbitrary finite posets. Deleting a named
+ideal in Section~\ref{one} can change the balance, so the first
+result works directly with the law of the remaining poset. The
+second keeps the actual reversal probability throughout the proof.
+We use the coordinates of Section~\ref{foundations}.
+\subsection{Two minima in the residual poset}\label{twomin}
+Let \(i,j\) be distinct minima with first probabilities \(a,b\)
+and \(p=\PP(j\triangleleft i)\). Write \(X=Z_i,\ Y=Z_j\).
+We claim
+\begin{equation}\label{minima}
+ p\ge1-\E(1+b)^{-f(i)}.
+\end{equation}
+The idea is to compare the time \(X\) with an independent exponential
+clock of rate \(b\). The right side is the probability that this
+clock rings before \(X\), since the conditional Laplace transform
+of \(X\) given the list is \((1+b)^{-f(i)}\).
+
+\para{The first of the two minima}
+Put \(M=\E\min(X,Y)=\E\min(f(i),f(j))\), by conditioning on
+the list, and \(\rho=p/M\). Then \(\rho\ge b\). Indeed, as long as
+neither point has appeared, the conditional probability of choosing
+\(j\) next is at least \(b\) by Section~\ref{nextpoint}. Summing
+over the possible steps of that choice gives
+\[
+ p=\sum_{k\ge1}\PP(f(j)=k<f(i))
+   \ge b\sum_{k\ge1}\PP(\min(f(i),f(j))\ge k)=bM.
+\]
+We next show \(p\ge1-\E e^{-\rho X}\).
+
+\para{An application of FKG with a variable floor}
+For \(s,t\ge0\) put \(G(s,t)=\E(\min(X-s,Y-t))_+\).
+We claim
+\[
+ M G(s,t)\ge G(s,0)G(0,t).
+\]
+To see this, integrate the weight \(e^{l-R}\) over a variable
+floor \(l\le0\), a ceiling \(R\) and times \(z_u\) satisfying
+\(l\le z_u\le R\), the poset inequalities and \(z_i,z_j\ge0\).
+The weight factors by coordinate and all constraints are preserved
+by minimum and maximum. After normalization Lemma~\ref{assoc}
+therefore applies to the increasing events \(z_i\ge s\) and
+\(z_j\ge t\).
+
+In fact their joint probability is \(G(s,t)/M\). Translate the
+floor to zero, writing \(Z_u=z_u-l\) and \(R'=R-l\). The weight
+becomes \(e^{-R'}\). With the translated coordinates fixed, the
+allowed values of \(-l\) run from zero to \(\min(X-s,Y-t)\) if
+that endpoint is nonnegative. Integrating out the floor thus
+contributes exactly the length in \(G(s,t)\). The normalizing
+length is \(G(0,0)=M\), proving the claim.
+
+\para{The distance to \(i\)}
+Put \(g(s)=G(s,0)\). The two sides of the claim agree at \(t=0\).
+Their right derivatives there use
+\(-\partial_t G(s,0)=\PP(0<Y<X-s)\). The integrand is Lipschitz
+in each threshold and ties have probability zero. It follows that
+\[
+ \PP(0<Y<X-s)\le \rho g(s),\qquad
+ g'(s)=-\PP(X>s)+\PP(0<Y<X-s).
+\]
+Thus \((e^{-\rho s}g(s))'\le-e^{-\rho s}\PP(X>s)\).
+Integrating from zero to infinity gives
+\[
+ \int_0^\infty e^{-\rho s}\PP(X>s)\,\dd s\le M,\qquad
+ 1-\E e^{-\rho X}\le\rho M=p .
+\]
+Given the list, \(X\) is the sum of \(f(i)\) independent unit-mean
+exponentials. Their Laplace transform and \(\rho\ge b\) give
+\eqref{minima}. Expanding the geometric sum and using
+\(\PP(f(i)>k)\ge(1-ka)_+\) gives the series used in
+Lemma~\ref{sides}.
+
+\subsection{A possibly unfinished predecessor set}\label{unfinished}
+
+\begin{lemma}[Local comparison]\label{comparison}
+Let \(x,y\) be incomparable. Set
+\[
+ p=\PP(y\triangleleft x),\quad a=\PP(f(y)=f(x)+1),\quad
+ B=\PP(f(x)<T_y).
+\]
+Allow \(k=0\) in all cases. When \(D_y\subseteq D_x\), also
+allow any nonnegative integer \(k\) up to the number of \(z\in D_x\) with
+\(D_y\subseteq D_z\). Put
+\(\Delta_k(p)=kp-\binom{k+1}2 a\). Then \((k+1)a\le p\) and
+\begin{equation}\label{bothlocal}
+ \begin{aligned}
+ h_x-M_y+B+\Delta_k(p)&\le p(1-B+p)/a,\\
+ h_y-h_x&\ge
+ \frac{(1-p)(1-p-B)/2-p^2}{a}+\frac{1-p}2+\Delta_k(p).
+ \end{aligned}
+\end{equation}
+Both conclusions in \eqref{bothlocal} still hold with \(p\)
+replaced by any larger probability.
+\end{lemma}
+
+\begin{proof}
+Delete \(y\), giving the poset \(Q\). In the coordinates of
+\eqref{cone} let \(T,S\) be the last predecessor and first
+successor times for the insertion of \(y\).
+Use the floor and ceiling as defaults. Put
+\[
+ X=Z_x-T,\quad V=S-T,\quad R_0=\min(X_+,V),\quad
+ \mu=\E_Q V,\qquad Y=Z_y-T\ \text{in the full law}.
+\]
+Restoring \(y\) weights the erased law by \(V/\mu\), then chooses
+\(Y\) uniformly on \([0,V]\). Thus
+\[
+ \E_Q R_0=p\mu,\qquad \PP_Q(0<X<V)=a\mu,\qquad
+ \PP_P(X<0)=B .
+\]
+For the first identity, \(R_0\) is the length available for
+inserting \(y\) before \(x\). For the second, the residual lists
+with \(0<X<V\) admit exactly one insertion immediately after \(x\),
+and \(\mu=e(P)/e(Q)\).
+
+We will split \(\E_P X\) into three contributions.
+\begin{center}\small
+\begin{tabular}{@{}llr@{}}\toprule
+Event & Interpretation in the extension & Probability\\\midrule
+\(X<0\) & Some predecessor of \(y\) follows \(x\) & \(B\)\\
+\(0<X<Y\) & All predecessors of \(y\) precede \(x\), then \(y\) follows \(x\) & \(1-p-B\)\\
+\(Y<X\) & \(y\) precedes \(x\) & \(p\)\\\bottomrule
+\end{tabular}
+\end{center}
+Each event depends only on the order. Within any of these events,
+mean time differences equal the corresponding mean rank differences.
+
+\para{An upper bound for \(h_x-M_y=\E_P X\)}
+On \(0<X<V\) center the coordinates at \(x\). The conditions
+put the predecessors of \(y\) below zero and the successors above
+zero. In this region \(X\) is decreasing and \(V-X\) increasing.
+By Lemma~\ref{assoc} their covariance is nonpositive under
+this restriction, which consists of coordinate bounds after
+centering. Write \(A=\{0<X<V\}\). Integration over the
+allowable interval after \(x\) gives
+\[
+ \begin{aligned}
+ \E_P[X\ind_{\{0<X<Y\}}]
+ &=\mu^{-1}\E_Q[X(V-X)\ind_A]\\
+ &\le \mu^{-1}\E_Q[(V-X)\ind_A]\E_Q[X\mid A]\\
+ &=(1-p-B)\E_Q[X\mid A]\le(1-p-B)p/a .
+ \end{aligned}
+\]
+For the last inequality use \(X\ind_A\le R_0\) and
+\(\PP_Q(A)=a\mu\).
+
+On \(Y<X\) we must bound the contribution from \(Y\).
+Conditioning on this event gives the uniform extension of
+\(P^-\), obtained by imposing \(y\prec x\). This leaves \(D_y\)
+unchanged, so the conditional mean of \(Y\) is the mean wait of
+\(y\) in \(P^-\). The mass of \(y\) there is at least \(a/p\).
+Indeed, by adjacent exchange, a proportion \(a/p\) of the extensions
+of \(P^-\) place \(y\) immediately before \(x\), and erasing \(y\)
+on this subset is injective into the extensions of \(P^-\setminus\{y\}\).
+The wait bound in Section~\ref{foundations} now gives
+\[
+ \E_P[Y\ind_{\{Y<X\}}]\le p\cdot(p/a)=p^2/a .
+\]
+
+\para{The contribution from the reversed order}
+To finish the upper bound we need \(\E_P(X-Y)_+\).
+Put
+\(c_j=\PP(f(x)-f(y)=j)\) and \(s_j=\sum_{t\ge j}c_t\)
+for \(j\ge1\). We have \(c_1=a\). If \(D_y\subseteq D_x\)
+and \(k\) predecessors satisfy the condition of the lemma, then
+\(c_j\ge a\) for \(1\le j\le k+1\). In a list with \(y\)
+immediately before \(x\), the counted predecessors all occur
+after the completion of \(D_y\) and before \(y\). Moving \(y\)
+earlier by \(j-1\) places is a legal injection. Otherwise use
+\(k=0\). In particular \((k+1)a\le p\).
+The positive \(c_j\) have nonincreasing consecutive ratios by
+Kahn--Saks, hence \(s_j/c_j\) decreases by summing products of
+those ratios. For \(j\le k+1\), \(s_j\le p-(j-1)a\).
+Starting at \(k+1\) the survival ratios are at most
+\(1-c_{k+1}/s_{k+1}\), so the tail sum is at most
+\(s_{k+1}^2/c_{k+1}\). This proves
+\begin{equation}\label{moment}
+ \E_P(X-Y)_+=\sum_{j\ge1}s_j
+ \le kp-\binom k2a+\frac{(p-ka)^2}a
+ =p^2/a-kp+\binom{k+1}2a .
+\end{equation}
+Finally \(\E_P[X\ind_{\{X<0\}}]\le-B\) since a negative rank
+difference has magnitude at least one. Writing
+\(X=Y+(X-Y)\) on \(Y<X\) and adding the three pieces gives
+\[
+ \E_P X\le -B+(1-p-B)p/a+p^2/a+p^2/a-\Delta_k(p),
+\]
+the first line of \eqref{bothlocal}.
+
+\para{A lower bound for \(h_y-h_x\)}
+Let \(E=\{Y>X\}\) and \(C=\{X>0\}\). Thus \(E\) says that \(x\)
+precedes \(y\), while \(C\) says that all predecessors of \(y\)
+have already appeared when \(x\) does. Write
+\(s=\PP_P(E\cap C)=1-p-B\). We have \(s\ge a>0\), since
+\(y\) can occur immediately after \(x\).
+
+Work in the full law centered at \(x\). The event \(E\) simply
+restricts the coordinate \(Z_y-Z_x\) to be positive, so the
+conditional law still satisfies Lemma~\ref{assoc}. In these
+coordinates \(Y-X=Z_y-Z_x\) is increasing and \(C\) is decreasing,
+as it puts every predecessor of \(y\) below zero. Hence FKG gives
+\[
+ \E_P[Y-X\mid E]\ge \E_P[Y-X\mid E\cap C].
+\]
+Both events depend only on the order, so these conditional means
+are also the corresponding means of \(f(y)-f(x)\).
+
+For each positive integer \(j\), the extensions in \(E\cap C\)
+with \(f(y)-f(x)=j\) have probability at most \(a\) in the full
+law. Move \(y\) immediately after \(x\). This is legal by \(C\)
+and injective for fixed \(j\). Thus, conditional on \(E\cap C\),
+each positive distance has probability at most \(a/s\).
+Spread each atom uniformly on its centered unit interval. The mean
+is unchanged, and the resulting density is at most \(a/s\) on
+\([1/2,\infty)\). Its least possible mean is attained by filling
+\([1/2,1/2+s/a]\) at that density. Therefore
+\[
+ \E_P(Y-X)_+\ge(1-p)\left(\frac12+\frac{s}{2a}\right).
+\]
+Subtracting \eqref{moment} proves the second line of
+\eqref{bothlocal}.
+
+Finally, move \(\Delta_k\) to the right in the first line.
+As the probability variable \(t\) increases from \(p\) to 1,
+the derivative of that right side is \((1-B+2t)/a-k>0\).
+The derivative of the second right side is
+\(k-1/2-(1+t-B/2)/a<0\), using \(ka\le p\le t\).
+This proves the last assertion. In particular,
+\(\Delta_k(t)\ge kt/2\) whenever \(t\ge p\).
+\end{proof}
+
+\clearpage
+\section{Reproducing the finite checks}\label{reproduce}
+\small\noindent Run \code{python3 nott.py} with Python 3.10 or later and
+assertions enabled. This one file contains the verifier and all
+numerical data. The program uses integers and exact fractions from
+the Python standard library. It needs no compiler, solver or network.
+
+A full run ends
+with a line beginning \code{PASS\ \ all}. Use \code{-{}-part prefix},
+\code{-{}-part rank} or \code{-{}-part scalar} for individual checks.
+The option \code{-{}-jobs 2} limits the program to two workers.
+
+\para{Reading the companion}
+The executable source precedes the two blocks of compressed numerical
+data. The option \code{-{}-tables} prints the input inequalities as JSON, while
+\code{-{}-example} prints the row multipliers and rounded score for
+the first three-label example in the actual tree.
+\begin{center}\small\renewcommand{\arraystretch}{1.04}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.41\linewidth}>{\raggedright\arraybackslash}p{.55\linewidth}@{}}\toprule
+Argument&Entry points in the file\\\midrule
+Tree and required children&
+\code{children}, \code{required}, \code{visit}\\
+Rows and exterior orders&
+\code{convert}, \code{check\_score}, \code{proves\_polynomial}\\
+Singleton and two children&
+\code{check\_singleton}, \code{check\_parameters}, \code{check\_second}\\
+Delayed labels&
+\code{cap}, \code{child\_bounds}, \code{delayed\_bounds},
+\code{triple\_bounds}, \code{complete\_bounds}\\
+Gap and wait bounds&
+\code{check\_pairbounds}, \code{check\_waitbounds}, \code{spacing\_rows}\\
+Insertion tests&
+\code{insertion}, \code{check\_rectangle}\\
+Short spans&
+\code{span\_rows}, \code{local\_row}, \code{check\_strong}\\
+First successor and capped waits&
+\code{stop\_rows}\\
+Displacement passes&
+\code{rank\_setup}, \code{gap\_floor}, \code{check\_table}\\\bottomrule
+
+\end{tabular}
+\end{center}
+
+\para{What is verified}
+The checker reconstructs the hypotheses and coefficients of the
+\(11\,102\) prefix scores. After rounding down it checks every
+allowed first requirement. The direct test uses up to 15 full steps.
+If needed, the program reverts to Lemma~\ref{poly}. A resource
+limit with a sign unresolved fails the test. The rank calculation
+checks \(358\) one-point rows by \eqref{smooth} and \(153\) two-point
+rows by Lemma~\ref{piece}. For the \(132\) leaves of
+Section~\ref{outs} it checks exact coefficient identities.
+Appendix~\ref{rec} uses \(10\,653\) proposed rows. The program
+verifies their score ceilings, initial coverage, skips and charges
+without running the search that produced them.
+
+\newpage
+\para{Formal verification in Lean}
+We formalized the reduction in Lean~4.19.0, taking as a hypothesis
+the log-concavity theorem of Kahn and Saks~\cite[Theorem~2.5]{KS}.
+For distinct \(x,y\), let \(D_k\) count the linear extensions \(f\)
+with \(f(y)-f(x)=k\). The hypothesis is
+\(D_kD_{k+2}\le D_{k+1}^2\) for every integer \(k\ge 1\).
+It is the only external mathematical result assumed in the final
+Lean theorems.
+
+We used Python to prepare the Lean source files and C++ to suggest
+branches and perform additional checks. A separate Python program
+verified the finite calculations using exact arithmetic.
+
+In Lean we proved that acceptance of a certificate rules out the
+corresponding terminal case. We embedded all \(11\,102\) certificates in the Lean sources in
+\(131\) batches. For each batch, \code{native\_decide} verifies that
+the data decode to the specified number of records and that each
+record passes the checker. A separate use of \code{native\_decide}
+verifies that the complete list of case labels agrees, in order,
+with the list generated by the formal reduction. Lean combines these
+facts to prove that the full checker accepts the data. Thus the final
+theorems have no remaining computational hypothesis.
+
+The tactic \code{native\_decide} relies on Lean's compiler and runtime.
+In this version of Lean the axiom report lists \code{Lean.ofReduceBool}
+in addition to \code{propext}, \code{Classical.choice}, and
+\code{Quot.sound}. The kernel does not independently recompute the
+finite checks. The Lean proof can be rebuilt without Python or C++.
+From the root of the verification archive, run
+\code{lean -{}-run Recheck.lean fresh-build 3} with a new output
+directory. The declarations \code{classification} and \code{conjecture}
+in the namespace \code{Insertion.NativeProof} give the balance gap
+classification and the \(1/3\)--\(2/3\) conclusion, respectively.
+
+\para{Acknowledgment of methods}
+The ordering and insertion arguments draw on Minhao Bai and Swee
+Hong Chan's \emph{A finite roadmap to the \(1/3\)--\(2/3\) conjecture}.
+The prefix and conditional counts draw on \emph{The \(1/3\)--\(2/3\)
+conjecture by early prefixes and conditional insertion}. These titles
+record the origin of the methods. All the estimates used from those
+approaches are derived here.
+
+\begin{thebibliography}{FKG}\markboth{Verification and references}{}\small\setlength{\itemsep}{2pt}
+\bibitem[FKG]{FKG}
+C.~M. Fortuin, P.~W. Kasteleyn and J. Ginibre.
+\href{https://doi.org/10.1007/BF01651330}{Correlation inequalities on some partially ordered sets}.
+\emph{Commun. Math. Phys.} \textbf{22} (1971), 89--103.
+\bibitem[KR]{KR}
+Samuel Karlin and Yosef Rinott.
+\href{https://doi.org/10.1016/0047-259X(80)90065-2}{Classes of orderings of measures and related correlation inequalities. I. Multivariate totally positive distributions}.
+\emph{J. Multivariate Anal.} \textbf{10} (1980), 467--498.
+\bibitem[KS]{KS}
+Jeff Kahn and Michael Saks.
+\href{https://doi.org/10.1007/BF00565647}{Balancing poset extensions}. \emph{Order} \textbf{1} (1984), 113--126.
+
+\bibitem[Pr]{Pr}
+Andr\'as Pr\'ekopa.
+\href{https://acta.bibl.u-szeged.hu/14411/}{On logarithmic concave measures and functions}.
+\emph{Acta Sci. Math. (Szeged)} \textbf{34} (1973), 335--343.
+\end{thebibliography}
+\end{document}
